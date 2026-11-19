@@ -81,6 +81,12 @@ convention `plugin_grid_ccw_from_north`. Capture mode is `semi_auto` or
 the capture interval. A legacy `capture.interval_s` is accepted only when it
 exactly matches the profile value.
 
+`drone_profile_id` is a drone's `website_code`, or the `code` of one entry in
+a multi-sensor drone's `sensors` list (for example `matrice4t-ir`). A sensor
+code plans with that sensor's camera, and its `max_speed_ms` caps the
+aircraft speed. The profile's `camera` is always its first sensor, so a client
+that reads only `camera` plans with the default sensor.
+
 Optional `locations` contains either `shared: {launch, home}` or a
 `per_flight` array whose length equals `split.requested_flights`. If automatic
 splitting would change a route with per-flight locations, export is blocked
