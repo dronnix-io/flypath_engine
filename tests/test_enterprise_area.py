@@ -147,3 +147,12 @@ def test_rejects_requests_pilot2_cannot_fly(changes, code):
 def test_consumer_planning_does_not_accept_the_enterprise_operation():
     with pytest.raises(PlanningError):
         plan_2d(request())
+
+
+def test_matrice_4e_flies_routes_from_0_1_to_21_m_s():
+    for speed in (0.1, 21):
+        result = plan_enterprise_area(request(speed_m_s=speed))
+        assert result["statistics"]["known_estimated_seconds"] > 0
+    for speed in (0.05, 21.5):
+        with pytest.raises(PlanningError):
+            plan_enterprise_area(request(speed_m_s=speed))

@@ -246,7 +246,7 @@
     "aircraft": {
       "drone_enum": 99,
       "drone_sub_enum": 0,
-      "min_speed_ms": 1.0,
+      "min_speed_ms": 0.1,
       "max_speed_ms": 21.0,
       "battery_time_min": 45,
       "signal_range_km": 25.0,
