@@ -14,7 +14,9 @@ Rules measured from native Pilot 2 area routes saved on an RC Plus 2:
 Pilot 2 starts at the line end nearest the route's takeoff reference point
 (WPML takeOffRefPoint), and flies the first line from there. Without one in the
 request, the reference is the mean of the polygon vertices to 6 decimals, which
-is what FlyPath writes.
+is what FlyPath writes. A reversed route flies the same lines from the other
+end and moves the takeoff reference to its new start, so a Pilot 2 rebuild
+starts there too.
 """
 
 import math
@@ -71,6 +73,8 @@ def _plan(request):
     if common["double_grid"]:
         passes.append(_follow_on(_layout(metric, (direction + 90) % 360, spacing), passes[0][-1][-1]))
     lines = [line for grid in passes for line in grid]
+    if common["reverse"]:
+        lines = [line[::-1] for line in reversed(lines)]
     metric_points = [point for line in lines for point in line]
     if len(metric_points) > MAX_ROUTE_WAYPOINTS:
         raise PlanningError("capacity_exceeded", "Planned route exceeds the engine waypoint capacity.", "survey_area")
@@ -78,6 +82,11 @@ def _plan(request):
     for x, y in metric_points:
         longitude, latitude = inverse.transform(x, y)
         positions.append({"latitude_deg": latitude, "longitude_deg": longitude})
+
+    if common["reverse"]:
+        # Pilot 2 starts at the line end nearest the takeoff reference point.
+        reference = {"latitude_deg": round(positions[0]["latitude_deg"], 6),
+                     "longitude_deg": round(positions[0]["longitude_deg"], 6)}
 
     distance = route_distance_m(positions) * DJI_DISTANCE_SCALE
     turns = max(0, len(positions) - 2)
@@ -156,6 +165,7 @@ def _plan(request):
             "duration_s": duration,
             "coordinated_turns": turns,
             "takeoff_reference": reference,
+            "reverse_route": common["reverse"],
         },
         "assumptions": [
             {"code": "dji_pilot2_rules", "message": "Layout, time and photos follow DJI Pilot 2's area-route rules."},
@@ -175,6 +185,7 @@ def _prepare(request):
         "contract_version", "operation", "mapping_style", "source_mission_id", "survey_area",
         "drone_profile_id", "profile_version", "altitude_m", "speed_m_s", "side_overlap_ratio",
         "margin_m", "direction", "capture", "double_grid", "finish_action", "takeoff_reference",
+        "reverse_route",
     }, "request")
     _version(request.get("contract_version"), 2, "contract_version")
     if request.get("operation") != OPERATION:
@@ -223,6 +234,7 @@ def _prepare(request):
     if finish not in ("return_to_home", "return_to_first_waypoint", "hover", "land"):
         raise PlanningError("invalid_finish_action", "Finish action is not supported.", "finish_action")
     double_grid = _optional_bool(request.get("double_grid", False), "double_grid")
+    reverse = _optional_bool(request.get("reverse_route", False), "reverse_route")
     reference = request.get("takeoff_reference")
     if reference is not None:
         reference = _position(reference, "takeoff_reference")
@@ -240,7 +252,7 @@ def _prepare(request):
         "altitude": altitude, "speed": speed, "side_overlap": side, "front_overlap": front,
         "margin": margin, "shoot_type": shoot_type, "automatic": automatic, "direction": bearing,
         "finish": finish, "double_grid": double_grid, "exterior": exterior,
-        "takeoff_reference": reference,
+        "takeoff_reference": reference, "reverse": reverse,
     }
 
 

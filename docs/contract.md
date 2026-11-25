@@ -426,7 +426,9 @@ one `exterior` ring and no holes or parts, an enterprise `drone_profile_id`
 `dji_clockwise_from_true_north` (`manual` with `value_deg`, or `automatic`),
 `capture: {mode: "dji_interval", shoot_type: "time" | "distance",
 front_overlap_ratio}`, optional `double_grid`, `finish_action` and
-`takeoff_reference` (a position).
+`takeoff_reference` (a position) and `reverse_route`. A reversed route flies
+the same lines from the other end; its `dji_route.takeoff_reference` moves to
+the new start, so a Pilot 2 rebuild starts there as well.
 
 Rules:
 

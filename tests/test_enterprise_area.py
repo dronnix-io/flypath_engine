@@ -156,3 +156,19 @@ def test_matrice_4e_flies_routes_from_0_1_to_21_m_s():
     for speed in (0.05, 21.5):
         with pytest.raises(PlanningError):
             plan_enterprise_area(request(speed_m_s=speed))
+
+
+def test_reverse_flies_the_same_lines_from_the_other_end():
+    forward = plan_enterprise_area(request())
+    backward = plan_enterprise_area(request(reverse_route=True))
+    assert positions(backward) == positions(forward)[::-1]
+    assert backward["statistics"]["route_distance_m"] == pytest.approx(forward["statistics"]["route_distance_m"])
+    assert backward["statistics"]["photo_count"] == forward["statistics"]["photo_count"]
+    # The takeoff reference moves to the new start, so a Pilot 2 rebuild starts there too.
+    start = backward["route"]["waypoints"][0]["position"]
+    reference = backward["dji_route"]["takeoff_reference"]
+    assert GEOD.inv(start["longitude_deg"], start["latitude_deg"],
+                    reference["longitude_deg"], reference["latitude_deg"])[2] < 0.2
+    rebuilt = plan_enterprise_area(request(takeoff_reference=reference))
+    assert positions(rebuilt)[0] == pytest.approx(positions(backward)[0], abs=1e-6)
+    assert backward["dji_route"]["reverse_route"] is True
