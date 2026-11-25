@@ -171,3 +171,31 @@ def test_reverse_flies_the_same_lines_from_the_other_end():
     rebuilt = plan_enterprise_area(request(takeoff_reference=reference))
     assert positions(rebuilt)[0] == pytest.approx(positions(backward)[0], abs=1e-6)
     assert backward["dji_route"]["reverse_route"] is True
+
+
+def test_batteries_include_the_trips_to_and_from_the_route():
+    """A route under one battery of flight time can need two once each battery
+    also climbs, flies to the route, flies home and lands."""
+    result = plan_enterprise_area(request(speed_m_s=1))
+    statistics = result["statistics"]
+    estimate = result["dji_route"]["battery_estimate"]
+    budget = estimate["usable_battery_seconds"]
+    assert statistics["known_estimated_seconds"] < budget
+    assert statistics["batteries_needed"] == len(estimate["battery_seconds"]) == 2
+    assert all(seconds <= budget + 1e-6 for seconds in estimate["battery_seconds"])
+    assert "battery_swap_needed" in {warning["code"] for warning in result["warnings"]}
+
+
+def test_one_battery_route_counts_its_climb_and_transit():
+    result = plan_enterprise_area(request())
+    estimate = result["dji_route"]["battery_estimate"]
+    assert result["statistics"]["batteries_needed"] == 1
+    assert estimate["battery_seconds"][0] > result["statistics"]["known_estimated_seconds"]
+    assert estimate["launch"] == result["dji_route"]["takeoff_reference"]
+
+
+def test_launch_too_far_falls_back_to_route_time():
+    far = dict(FIXTURE["exterior"][0], latitude_deg=FIXTURE["exterior"][0]["latitude_deg"] + 0.1)
+    result = plan_enterprise_area(request(launch=far))
+    assert result["statistics"]["batteries_needed"] == 1
+    assert "launch_too_far" in {warning["code"] for warning in result["warnings"]}

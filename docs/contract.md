@@ -426,7 +426,7 @@ one `exterior` ring and no holes or parts, an enterprise `drone_profile_id`
 `dji_clockwise_from_true_north` (`manual` with `value_deg`, or `automatic`),
 `capture: {mode: "dji_interval", shoot_type: "time" | "distance",
 front_overlap_ratio}`, optional `finish_action`,
-`takeoff_reference` (a position) and `reverse_route`. A reversed route flies
+`takeoff_reference` and `launch` (positions) and `reverse_route`. A reversed route flies
 the same lines from the other end; its `dji_route.takeoff_reference` moves to
 the new start, so a Pilot 2 rebuild starts there as well.
 
@@ -448,6 +448,13 @@ Rules:
   interval rounded up (`shoot_type: time`) or distance / spacing rounded up.
 - DJI Pilot 2 has no cross-hatch (double grid) for a 2D area route, so the
   request has none.
+- Batteries (`statistics.batteries_needed`, a close estimate): the route is
+  split into what each battery flies, as Pilot 2 resumes after a swap. Each
+  battery climbs (5 m/s), flies from the launch point to its start or resume
+  point and back home at the route speed, and descends (4 m/s), within the
+  profile's usable battery time. The launch point is the optional `launch`
+  position, else the takeoff reference. `dji_route.battery_estimate` gives the
+  seconds per battery. Flight time stays the route only, as Pilot 2 shows it.
 
 The result has the plan_2d shape (one flight, `photo_count_kind: "estimate"`)
 plus `capture.shoot_interval_s`, `statistics.batteries_needed` and a

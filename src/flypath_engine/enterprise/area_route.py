@@ -116,9 +116,20 @@ def _plan(request):
     }
     statistics = mission_statistics([flight], survey_area_m2({"exterior": common["exterior"]}),
                                     len(strips), len(positions))
-    statistics["batteries_needed"] = max(1, math.ceil(duration / budget - 1e-9))
-
-    warnings = [_issue("travel_estimate_incomplete", "Launch and return travel are not included, as in DJI Pilot 2.")]
+    # Batteries: each one also climbs, flies to the route, flies home and lands.
+    launch = common["launch"] or reference
+    legs = timing.battery_legs(
+        metric_points, duration, forward.transform(launch["longitude_deg"], launch["latitude_deg"]),
+        common["altitude"], common["speed"], budget)
+    warnings = [_issue("travel_estimate_incomplete", "Flight time is the route only, as in DJI Pilot 2; the battery estimate adds the trips to and from it.")]
+    if legs is None:
+        legs = []
+        statistics["batteries_needed"] = max(1, math.ceil(duration / budget - 1e-9))
+        warnings.append(_issue(
+            "launch_too_far",
+            "One battery cannot reach the route from the takeoff point and come back."))
+    else:
+        statistics["batteries_needed"] = len(legs)
     if common["shoot_type"] == "time" and interval < common["camera"]["min_shoot_interval_s"]:
         warnings.append(_issue(
             "shoot_interval_below_camera_minimum",
@@ -158,6 +169,14 @@ def _plan(request):
             "coordinated_turns": turns,
             "takeoff_reference": reference,
             "reverse_route": common["reverse"],
+            "battery_estimate": {
+                "launch": launch,
+                "ascent_speed_m_s": timing.ASCENT_M_S,
+                "descent_speed_m_s": timing.DESCENT_M_S,
+                "transit_speed_m_s": common["speed"],
+                "usable_battery_seconds": budget,
+                "battery_seconds": legs,
+            },
         },
         "assumptions": [
             {"code": "dji_pilot2_rules", "message": "Layout, time and photos follow DJI Pilot 2's area-route rules."},
@@ -177,7 +196,7 @@ def _prepare(request):
         "contract_version", "operation", "mapping_style", "source_mission_id", "survey_area",
         "drone_profile_id", "profile_version", "altitude_m", "speed_m_s", "side_overlap_ratio",
         "margin_m", "direction", "capture", "finish_action", "takeoff_reference",
-        "reverse_route",
+        "reverse_route", "launch",
     }, "request")
     _version(request.get("contract_version"), 2, "contract_version")
     if request.get("operation") != OPERATION:
@@ -226,6 +245,9 @@ def _prepare(request):
     if finish not in ("return_to_home", "return_to_first_waypoint", "hover", "land"):
         raise PlanningError("invalid_finish_action", "Finish action is not supported.", "finish_action")
     reverse = _optional_bool(request.get("reverse_route", False), "reverse_route")
+    launch = request.get("launch")
+    if launch is not None:
+        launch = _position(launch, "launch")
     reference = request.get("takeoff_reference")
     if reference is not None:
         reference = _position(reference, "takeoff_reference")
@@ -243,7 +265,7 @@ def _prepare(request):
         "altitude": altitude, "speed": speed, "side_overlap": side, "front_overlap": front,
         "margin": margin, "shoot_type": shoot_type, "automatic": automatic, "direction": bearing,
         "finish": finish, "exterior": exterior,
-        "takeoff_reference": reference, "reverse": reverse,
+        "takeoff_reference": reference, "reverse": reverse, "launch": launch,
     }
 
 
