@@ -32,7 +32,6 @@ def request(**changes):
         "direction": {"mode": "manual", "convention": DIRECTION_CONVENTION, "value_deg": settings["direction_deg"]},
         "capture": {"mode": "dji_interval", "shoot_type": settings["shoot_type"],
                     "front_overlap_ratio": settings["front_overlap_ratio"]},
-        "double_grid": False,
         "finish_action": "return_to_home",
     }
     value.update(changes)
@@ -119,11 +118,11 @@ def test_distance_capture_counts_photos_by_distance():
     assert statistics["photo_count"] == math.ceil(statistics["route_distance_m"] / result["capture"]["shot_spacing_m"])
 
 
-def test_double_grid_adds_a_crossing_grid():
-    single = plan_enterprise_area(request())
-    double = plan_enterprise_area(request(double_grid=True))
-    assert double["statistics"]["strip_count"] > single["statistics"]["strip_count"]
-    assert "double_grid_estimate" in {warning["code"] for warning in double["warnings"]}
+def test_pilot2_area_routes_have_no_double_grid():
+    """DJI Pilot 2 offers no cross-hatch for a 2D area route."""
+    with pytest.raises(PlanningError) as error:
+        plan_enterprise_area(request(double_grid=True))
+    assert error.value.code == "unknown_field"
 
 
 def test_result_is_deterministic():

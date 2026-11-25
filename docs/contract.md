@@ -425,7 +425,7 @@ one `exterior` ring and no holes or parts, an enterprise `drone_profile_id`
 `side_overlap_ratio`, optional `margin_m`, `direction` with convention
 `dji_clockwise_from_true_north` (`manual` with `value_deg`, or `automatic`),
 `capture: {mode: "dji_interval", shoot_type: "time" | "distance",
-front_overlap_ratio}`, optional `double_grid`, `finish_action` and
+front_overlap_ratio}`, optional `finish_action`,
 `takeoff_reference` (a position) and `reverse_route`. A reversed route flies
 the same lines from the other end; its `dji_route.takeoff_reference` moves to
 the new start, so a Pilot 2 rebuild starts there as well.
@@ -446,7 +446,8 @@ Rules:
   divided by the speed. Time is route length / speed + 1.5 s start hovers +
   (0.3565 x speed - 2.5448) s per coordinated turn. Photos are time /
   interval rounded up (`shoot_type: time`) or distance / spacing rounded up.
-- A double grid adds the crossing grid; its order is an estimate.
+- DJI Pilot 2 has no cross-hatch (double grid) for a 2D area route, so the
+  request has none.
 
 The result has the plan_2d shape (one flight, `photo_count_kind: "estimate"`)
 plus `capture.shoot_interval_s`, `statistics.batteries_needed` and a

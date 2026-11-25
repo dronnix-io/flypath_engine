@@ -69,10 +69,7 @@ def _plan(request):
     else:
         direction = common["direction"]
 
-    passes = [_start_near(_layout(metric, direction, spacing), start_near)]
-    if common["double_grid"]:
-        passes.append(_follow_on(_layout(metric, (direction + 90) % 360, spacing), passes[0][-1][-1]))
-    lines = [line for grid in passes for line in grid]
+    lines = _start_near(_layout(metric, direction, spacing), start_near)
     if common["reverse"]:
         lines = [line[::-1] for line in reversed(lines)]
     metric_points = [point for line in lines for point in line]
@@ -130,10 +127,6 @@ def _plan(request):
         warnings.append(_issue(
             "battery_swap_needed",
             "The route needs more than one battery; DJI Pilot 2 resumes it after a battery swap."))
-    if common["double_grid"]:
-        warnings.append(_issue(
-            "double_grid_estimate",
-            "The second, crossing grid is estimated; DJI Pilot 2's own double-grid order is not yet confirmed."))
 
     result = {
         "contract_version": 2,
@@ -159,8 +152,7 @@ def _plan(request):
         "dji_route": {
             "direction_deg": direction,
             "line_spacing_m": spacing,
-            "line_count": len(passes[0]),
-            "double_grid": common["double_grid"],
+            "line_count": len(lines),
             "distance_m": distance,
             "duration_s": duration,
             "coordinated_turns": turns,
@@ -184,7 +176,7 @@ def _prepare(request):
     _keys(request, {
         "contract_version", "operation", "mapping_style", "source_mission_id", "survey_area",
         "drone_profile_id", "profile_version", "altitude_m", "speed_m_s", "side_overlap_ratio",
-        "margin_m", "direction", "capture", "double_grid", "finish_action", "takeoff_reference",
+        "margin_m", "direction", "capture", "finish_action", "takeoff_reference",
         "reverse_route",
     }, "request")
     _version(request.get("contract_version"), 2, "contract_version")
@@ -233,7 +225,6 @@ def _prepare(request):
     finish = request.get("finish_action", "return_to_home")
     if finish not in ("return_to_home", "return_to_first_waypoint", "hover", "land"):
         raise PlanningError("invalid_finish_action", "Finish action is not supported.", "finish_action")
-    double_grid = _optional_bool(request.get("double_grid", False), "double_grid")
     reverse = _optional_bool(request.get("reverse_route", False), "reverse_route")
     reference = request.get("takeoff_reference")
     if reference is not None:
@@ -251,7 +242,7 @@ def _prepare(request):
         "profile_id": profile_id, "profile_name": profile_name, "aircraft": aircraft, "camera": camera,
         "altitude": altitude, "speed": speed, "side_overlap": side, "front_overlap": front,
         "margin": margin, "shoot_type": shoot_type, "automatic": automatic, "direction": bearing,
-        "finish": finish, "double_grid": double_grid, "exterior": exterior,
+        "finish": finish, "exterior": exterior,
         "takeoff_reference": reference, "reverse": reverse,
     }
 
@@ -315,11 +306,6 @@ def _start_near(lines, point):
     """The order that starts at the line end nearest `point`, as Pilot 2 does
     with its takeoff reference point."""
     return min(_orders(lines), key=lambda option: math.dist(option[0][0], point))
-
-
-def _follow_on(lines, previous_end):
-    """Order a second grid so it starts at the line end nearest the first grid's end."""
-    return min(_orders(lines), key=lambda option: math.dist(option[0][0], previous_end))
 
 
 def _route_length(lines):
