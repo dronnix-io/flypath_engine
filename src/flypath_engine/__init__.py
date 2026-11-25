@@ -7,6 +7,7 @@ from .oblique import plan_oblique
 from .orbit import plan_orbit
 from .panorama import plan_panorama
 from .corridor import plan_corridor, corridor_sample_points
+from .enterprise import plan_enterprise_area
 from .route import boustrophedon_route, split_by_waypoint_count, split_waypoints
 
 __all__ = (
@@ -18,6 +19,7 @@ __all__ = (
     "plan_orbit",
     "plan_panorama",
     "plan_corridor",
+    "plan_enterprise_area",
     "corridor_sample_points",
     "split_by_waypoint_count",
     "split_waypoints",

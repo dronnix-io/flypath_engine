@@ -20,7 +20,7 @@ include-package-data = false
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["flypath_engine"]
+include = ["flypath_engine", "flypath_engine.*"]
 namespaces = false
 
 [tool.setuptools.package-data]

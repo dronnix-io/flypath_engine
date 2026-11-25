@@ -406,8 +406,47 @@ flies small laps, facing outward, with one photo per heading:
 
 Engine release `v2.4.0` adds enterprise drone profiles, with selectable
 sensors for multi-sensor drones: DJI Matrice 4E, 4T, 4D and 4TD, DJI Mavic 3E,
-3T and 3 Multispectral, DJI Matrice 3D and 3TD, and DJI Matrice 30 and 30T. Planning, the contract and `profile_version` are
-unchanged; contract 2 results from v2.0.0 through v2.3.0 replay as before.
+3T and 3 Multispectral, DJI Matrice 3D and 3TD, and DJI Matrice 30 and 30T. Consumer planning and
+`profile_version` are unchanged; contract 2 results from v2.0.0 through v2.3.0
+replay as before. The Matrice 4E and 4D camera values are calibrated to DJI
+Pilot 2's own routes (GSD 2.69 cm/px at 100 m).
+
+### Enterprise System area routes (`plan_enterprise_area`)
+
+Enterprise rules live in their own package, `flypath_engine.enterprise`;
+consumer planning never calls it. `plan_enterprise_area` returns the area route
+DJI Pilot 2 lays out itself for an enterprise drone in System mode, so the
+client can show Pilot 2's distance, time and photo count before export. The
+rules were measured from native Pilot 2 mapping routes saved on an RC Plus 2.
+
+Request (contract 2): `operation: "plan_enterprise_area"`, `survey_area` with
+one `exterior` ring and no holes or parts, an enterprise `drone_profile_id`
+(or sensor code), `profile_version`, `altitude_m`, `speed_m_s`,
+`side_overlap_ratio`, optional `margin_m`, `direction` with convention
+`dji_clockwise_from_true_north` (`manual` with `value_deg`, or `automatic`),
+`capture: {mode: "dji_interval", shoot_type: "time" | "distance",
+front_overlap_ratio}`, optional `double_grid` and `finish_action`.
+
+Rules:
+
+- The direction is the flight-line bearing, clockwise from true north, in
+  whole degrees; this is the value written to the WPML `direction`.
+- Line spacing is the across-track footprint times one minus the side overlap;
+  the line count is the polygon width across the lines, measured with Pilot
+  2's distance scale (0.99868 of WGS84), divided by the spacing and rounded
+  down; the lines are centred in the polygon and run edge to edge.
+- The route starts at the corner giving the shortest route. The first and last
+  waypoints stop; all others are coordinated turns.
+- Photo interval is the along-track footprint times one minus the front overlap,
+  divided by the speed. Time is route length / speed + 1.5 s start hovers +
+  (0.3565 x speed - 2.5448) s per coordinated turn. Photos are time /
+  interval rounded up (`shoot_type: time`) or distance / spacing rounded up.
+- A double grid adds the crossing grid; its order is an estimate.
+
+The result has the plan_2d shape (one flight, `photo_count_kind: "estimate"`)
+plus `capture.shoot_interval_s`, `statistics.batteries_needed` and a
+`dji_route` block (direction, line spacing and count, distance, duration,
+coordinated turns).
 
 ## Ownership
 

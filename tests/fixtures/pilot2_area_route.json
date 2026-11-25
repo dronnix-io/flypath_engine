@@ -1,0 +1,102 @@
+{
+  "_note": "A DJI Pilot 2 area route rebuilt and saved by Pilot 2 on an RC Plus 2 (Matrice 4E). Longitudes are shifted; distances are unchanged.",
+  "settings": {
+    "altitude_m": 100.0,
+    "speed_m_s": 5.0,
+    "direction_deg": 0,
+    "side_overlap_ratio": 0.7,
+    "front_overlap_ratio": 0.7,
+    "shoot_type": "time"
+  },
+  "exterior": [
+    {
+      "latitude_deg": 51.073376623,
+      "longitude_deg": -0.124191971
+    },
+    {
+      "latitude_deg": 51.07392614,
+      "longitude_deg": -0.122473862
+    },
+    {
+      "latitude_deg": 51.073311591,
+      "longitude_deg": -0.121288781
+    },
+    {
+      "latitude_deg": 51.072671021,
+      "longitude_deg": -0.120854079
+    },
+    {
+      "latitude_deg": 51.071636986,
+      "longitude_deg": -0.121195631
+    },
+    {
+      "latitude_deg": 51.07119475,
+      "longitude_deg": -0.122960315
+    },
+    {
+      "latitude_deg": 51.071575204,
+      "longitude_deg": -0.124352397
+    },
+    {
+      "latitude_deg": 51.072716544,
+      "longitude_deg": -0.124978575
+    }
+  ],
+  "pilot2": {
+    "waypoints": [
+      {
+        "latitude_deg": 51.0733665462272,
+        "longitude_deg": -0.121394752
+      },
+      {
+        "latitude_deg": 51.0715870675752,
+        "longitude_deg": -0.12139486
+      },
+      {
+        "latitude_deg": 51.0714345508116,
+        "longitude_deg": -0.122003467
+      },
+      {
+        "latitude_deg": 51.073682146822,
+        "longitude_deg": -0.122003361
+      },
+      {
+        "latitude_deg": 51.0738819618346,
+        "longitude_deg": -0.122611981
+      },
+      {
+        "latitude_deg": 51.0712820308878,
+        "longitude_deg": -0.12261207
+      },
+      {
+        "latitude_deg": 51.0712659086582,
+        "longitude_deg": -0.123220666
+      },
+      {
+        "latitude_deg": 51.0736873021974,
+        "longitude_deg": -0.123220615
+      },
+      {
+        "latitude_deg": 51.0734926393999,
+        "longitude_deg": -0.123829244
+      },
+      {
+        "latitude_deg": 51.0714322404924,
+        "longitude_deg": -0.12382926
+      },
+      {
+        "latitude_deg": 51.0717310040242,
+        "longitude_deg": -0.124437859
+      },
+      {
+        "latitude_deg": 51.0731702824108,
+        "longitude_deg": -0.124437867
+      }
+    ],
+    "distance_m": 1633.275,
+    "duration_s": 321.701,
+    "shoot_interval_s": 6.375914,
+    "photo_count": 51,
+    "gsd_cm": 2.69
+  }
+}

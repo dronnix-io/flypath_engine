@@ -255,8 +255,8 @@
     },
     "camera": {
       "sensor_width_mm": 17.3,
-      "sensor_height_mm": 13.0,
-      "focal_length_mm": 12.29,
+      "sensor_height_mm": 12.9619,
+      "focal_length_mm": 12.1977,
       "image_width_px": 5280,
       "image_height_px": 3956,
       "min_shoot_interval_s": 0.7,
@@ -268,8 +268,8 @@
     },
     "available": true,
     "website_code": "matrice4e",
-    "verified": "drone 99 / sub 0, payload 88 / sub 0 and imageFormat visable confirmed from native DJI Pilot 2 M4E missions on an RC Plus 2 (2026-11-18). Camera optics are estimates.",
-    "notes": "DJI Pilot 2. drone_enum 99 and payload_enum 88 match native M4E missions; camera optics (17.3 x 13.0 mm, 12.29 mm focal, 5280 x 3956) and the 0.7 s shot interval are estimates.",
+    "verified": "drone 99 / sub 0, payload 88 / sub 0 and imageFormat visable confirmed from native DJI Pilot 2 M4E missions on an RC Plus 2 (2026-11-18). Camera footprint calibrated to native Pilot 2 mapping routes (2026-11-25).",
+    "notes": "DJI Pilot 2. drone_enum 99 and payload_enum 88 match native M4E missions. Focal length and sensor height (12.1977 mm, 12.9619 mm with the 17.3 mm sensor width) are calibrated to Pilot 2's own mapping routes: 1.4183 x altitude across track, 1.0627 x altitude along track, GSD 2.69 cm/px at 100 m. The 0.7 s shot interval is an estimate.",
     "info": "4/3 CMOS  ·  20 MP  ·  24 mm equiv (enterprise)"
   },
   "DJI Matrice 4T": {
@@ -369,8 +369,8 @@
     },
     "camera": {
       "sensor_width_mm": 17.3,
-      "sensor_height_mm": 13.0,
-      "focal_length_mm": 12.29,
+      "sensor_height_mm": 12.9619,
+      "focal_length_mm": 12.1977,
       "image_width_px": 5280,
       "image_height_px": 3956,
       "min_shoot_interval_s": 0.7,
@@ -382,7 +382,7 @@
     },
     "available": true,
     "website_code": "matrice4d",
-    "verified": "drone 100 / sub 0 and payload 98 from DJI's WPML enums (EA230, EA230_E); imageFormat visable follows the Matrice 4E. Not yet checked against a native Pilot 2 mission.",
+    "verified": "drone 100 / sub 0 and payload 98 from DJI's WPML enums (EA230, EA230_E); imageFormat visable and the calibrated camera follow the Matrice 4E. Not yet checked against a native Pilot 2 mission.",
     "notes": "Matrice 4D, the DJI Dock 3 aircraft; flies from DJI FlightHub 2 or links to DJI RC Plus 2 Enterprise (DJI Pilot 2). Wide camera matches the Matrice 4E (4/3 20 MP, 24 mm equiv, mechanical shutter). Speed capped at 15 m/s, the Normal-mode limit DJI gives for dock flights. 54 min flight time, 25 km range.",
     "info": "4/3 CMOS  ·  20 MP  ·  24 mm equiv (enterprise, dock)"
   },
