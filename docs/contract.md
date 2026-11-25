@@ -425,7 +425,8 @@ one `exterior` ring and no holes or parts, an enterprise `drone_profile_id`
 `side_overlap_ratio`, optional `margin_m`, `direction` with convention
 `dji_clockwise_from_true_north` (`manual` with `value_deg`, or `automatic`),
 `capture: {mode: "dji_interval", shoot_type: "time" | "distance",
-front_overlap_ratio}`, optional `double_grid` and `finish_action`.
+front_overlap_ratio}`, optional `double_grid`, `finish_action` and
+`takeoff_reference` (a position).
 
 Rules:
 
@@ -435,7 +436,9 @@ Rules:
   the line count is the polygon width across the lines, measured with Pilot
   2's distance scale (0.99868 of WGS84), divided by the spacing and rounded
   down; the lines are centred in the polygon and run edge to edge.
-- The route starts at the corner giving the shortest route. The first and last
+- The route starts at the line end nearest the takeoff reference point
+  (optional `takeoff_reference`; by default the mean of the polygon vertices to
+  6 decimals, the WPML `takeOffRefPoint` the plugin writes). The first and last
   waypoints stop; all others are coordinated turns.
 - Photo interval is the along-track footprint times one minus the front overlap,
   divided by the speed. Time is route length / speed + 1.5 s start hovers +

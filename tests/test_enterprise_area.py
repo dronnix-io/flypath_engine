@@ -49,9 +49,10 @@ def test_matches_the_route_pilot2_saved():
     native = [(point["longitude_deg"], point["latitude_deg"]) for point in pilot2["waypoints"]]
     planned = positions(result)
     assert len(planned) == len(native) == 12
-    # The same line ends as Pilot 2, within a metre.
-    for point in native:
-        assert min(GEOD.inv(*point, *other)[2] for other in planned) < 1.0
+    # The same points in the same order as Pilot 2, within a metre: it starts at
+    # the line end nearest the takeoff reference point.
+    for point, other in zip(native, planned):
+        assert GEOD.inv(*point, *other)[2] < 1.0
     statistics = result["statistics"]
     assert statistics["strip_count"] == 6
     assert statistics["route_distance_m"] == pytest.approx(pilot2["distance_m"], abs=2.0)
@@ -87,6 +88,17 @@ def test_lines_are_centred_in_the_area():
     east = GEOD.inv(lines[-1], latitude, max(longitudes), latitude)[2]
     assert west == pytest.approx(east, abs=0.5)
     assert west < result["dji_route"]["line_spacing_m"]
+
+
+def test_route_starts_nearest_the_takeoff_reference():
+    exterior = FIXTURE["exterior"]
+    corner = max(exterior, key=lambda point: point["latitude_deg"] - point["longitude_deg"])   # north-west
+    result = plan_enterprise_area(request(takeoff_reference=corner))
+    planned = positions(result)
+    ends = [planned[0], planned[1], planned[-2], planned[-1]]
+    nearest = min(ends, key=lambda end: GEOD.inv(*end, corner["longitude_deg"], corner["latitude_deg"])[2])
+    assert planned[0] == nearest
+    assert result["dji_route"]["takeoff_reference"] == corner
 
 
 def test_route_turns_without_stopping_count():

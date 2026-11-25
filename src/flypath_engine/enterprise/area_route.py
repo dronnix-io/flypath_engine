@@ -11,9 +11,10 @@ Rules measured from native Pilot 2 area routes saved on an RC Plus 2:
 * the first and last waypoints stop, every other waypoint is a coordinated
   turn, and the photo interval runs from the first to the last waypoint.
 
-Pilot 2 usually starts at the corner that gives the shortest route, but not
-always (the aircraft position seems to matter), so this module takes the
-shortest order; another start changes the distance by about 1 % at most.
+Pilot 2 starts at the line end nearest the route's takeoff reference point
+(WPML takeOffRefPoint), and flies the first line from there. Without one in the
+request, the reference is the mean of the polygon vertices to 6 decimals, which
+is what FlyPath writes.
 """
 
 import math
@@ -51,17 +52,22 @@ def plan_enterprise_area(request):
 
 def _plan(request):
     common = _prepare(request)
-    metric, inverse = _metric(common["exterior"], common["margin"])
+    metric, forward, inverse = _metric(common["exterior"], common["margin"])
+    reference = common["takeoff_reference"] or {
+        "latitude_deg": round(sum(p["latitude_deg"] for p in common["exterior"]) / len(common["exterior"]), 6),
+        "longitude_deg": round(sum(p["longitude_deg"] for p in common["exterior"]) / len(common["exterior"]), 6),
+    }
+    start_near = forward.transform(reference["longitude_deg"], reference["latitude_deg"])
     spacing = capture.line_spacing_m(common["camera"], common["altitude"], common["side_overlap"])
     photo_spacing = capture.photo_spacing_m(common["camera"], common["altitude"], common["front_overlap"])
     if spacing <= 0 or photo_spacing <= 0:
         raise PlanningError("invalid_geometry", "Overlap leaves no spacing between lines or photos.", "side_overlap_ratio")
     if common["automatic"]:
-        direction = _best_direction(metric, spacing, common)
+        direction = _best_direction(metric, spacing, common, start_near)
     else:
         direction = common["direction"]
 
-    passes = [_shortest_order(_layout(metric, direction, spacing))]
+    passes = [_start_near(_layout(metric, direction, spacing), start_near)]
     if common["double_grid"]:
         passes.append(_follow_on(_layout(metric, (direction + 90) % 360, spacing), passes[0][-1][-1]))
     lines = [line for grid in passes for line in grid]
@@ -149,10 +155,11 @@ def _plan(request):
             "distance_m": distance,
             "duration_s": duration,
             "coordinated_turns": turns,
+            "takeoff_reference": reference,
         },
         "assumptions": [
             {"code": "dji_pilot2_rules", "message": "Layout, time and photos follow DJI Pilot 2's area-route rules."},
-            {"code": "shortest_start_corner", "message": "The route starts at the corner giving the shortest route; Pilot 2 may start at another one."},
+            {"code": "start_near_takeoff_reference", "message": "The route starts at the line end nearest the takeoff reference point, as in DJI Pilot 2."},
         ],
         "warnings": warnings,
         "validation": {"export_allowed": True, "errors": []},
@@ -167,7 +174,7 @@ def _prepare(request):
     _keys(request, {
         "contract_version", "operation", "mapping_style", "source_mission_id", "survey_area",
         "drone_profile_id", "profile_version", "altitude_m", "speed_m_s", "side_overlap_ratio",
-        "margin_m", "direction", "capture", "double_grid", "finish_action",
+        "margin_m", "direction", "capture", "double_grid", "finish_action", "takeoff_reference",
     }, "request")
     _version(request.get("contract_version"), 2, "contract_version")
     if request.get("operation") != OPERATION:
@@ -216,6 +223,9 @@ def _prepare(request):
     if finish not in ("return_to_home", "return_to_first_waypoint", "hover", "land"):
         raise PlanningError("invalid_finish_action", "Finish action is not supported.", "finish_action")
     double_grid = _optional_bool(request.get("double_grid", False), "double_grid")
+    reference = request.get("takeoff_reference")
+    if reference is not None:
+        reference = _position(reference, "takeoff_reference")
 
     area = request.get("survey_area")
     if not isinstance(area, dict) or "parts" in area or area.get("holes"):
@@ -230,6 +240,7 @@ def _prepare(request):
         "altitude": altitude, "speed": speed, "side_overlap": side, "front_overlap": front,
         "margin": margin, "shoot_type": shoot_type, "automatic": automatic, "direction": bearing,
         "finish": finish, "double_grid": double_grid, "exterior": exterior,
+        "takeoff_reference": reference,
     }
 
 
@@ -252,7 +263,7 @@ def _metric(exterior, margin):
         metric = geometry(metric.buffer(margin, quad_segs=8))
     if metric.is_empty or metric.area <= 0:
         raise PlanningError("invalid_geometry", "Survey area became empty.", "survey_area")
-    return metric, inverse
+    return metric, forward, inverse
 
 
 def _layout(metric, bearing_deg, spacing):
@@ -288,9 +299,10 @@ def _orders(lines):
     return options + [[line[::-1] for line in option] for option in options]
 
 
-def _shortest_order(lines):
-    """The order with the shortest route; Pilot 2 picks it in most saved routes."""
-    return min(_orders(lines), key=lambda option: _route_length(option)[0])
+def _start_near(lines, point):
+    """The order that starts at the line end nearest `point`, as Pilot 2 does
+    with its takeoff reference point."""
+    return min(_orders(lines), key=lambda option: math.dist(option[0][0], point))
 
 
 def _follow_on(lines, previous_end):
@@ -303,10 +315,10 @@ def _route_length(lines):
     return sum(math.dist(points[index], points[index + 1]) for index in range(len(points) - 1)), len(points)
 
 
-def _best_direction(metric, spacing, common):
+def _best_direction(metric, spacing, common, start_near):
     """Whole-degree direction with the shortest Pilot 2 flight time."""
     def seconds(bearing):
-        length, count = _route_length(_shortest_order(_layout(metric, bearing, spacing)))
+        length, count = _route_length(_start_near(_layout(metric, bearing, spacing), start_near))
         return timing.route_seconds(length, common["speed"], max(0, count - 2))
     coarse = min(range(0, 180, 5), key=lambda bearing: (seconds(bearing), bearing))
     fine = sorted({(coarse + step) % 180 for step in range(-4, 5)})
