@@ -402,6 +402,13 @@ flies small laps, facing outward, with one photo per heading:
 - `capture.shot_spacing_m` is the photo spacing along the first lap, and
   `survey_area_m2` is the area's, or 0 for given points
 
+## Engine v2.4.0
+
+Engine release `v2.4.0` adds the enterprise drone profiles DJI Matrice 4E,
+DJI Matrice 4T and DJI Mavic 3 Multispectral, with selectable sensors for
+multi-sensor drones. Planning, the contract and `profile_version` are
+unchanged; contract 2 results from v2.0.0 through v2.3.0 replay as before.
+
 ## Ownership
 
 The shared Python core owns coordinate normalization, direction, 2D, Corridor,

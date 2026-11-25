@@ -300,6 +300,8 @@ def test_fingerprint():
             value["terrain_follow"] = {"tolerance_m": 2.0}
             samples = corridor_sample_points(value)
             value["terrain_follow"]["elevations_m"] = [100 + (index // 4) * 3 for index in range(len(samples))]
-        digest = hashlib.sha256(json.dumps(plan_corridor(value), sort_keys=True, separators=(",", ":"),
+        # The hashes record engine 2.3.0 results; a new release changes provenance only.
+        result = {**plan_corridor(value), "engine_version": "2.3.0"}
+        digest = hashlib.sha256(json.dumps(result, sort_keys=True, separators=(",", ":"),
                                            allow_nan=False).encode()).hexdigest()
         assert digest == expected, name
