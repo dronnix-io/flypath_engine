@@ -404,9 +404,9 @@ flies small laps, facing outward, with one photo per heading:
 
 ## Engine v2.4.0
 
-Engine release `v2.4.0` adds the enterprise drone profiles DJI Matrice 4E,
-DJI Matrice 4T and DJI Mavic 3 Multispectral, with selectable sensors for
-multi-sensor drones. Planning, the contract and `profile_version` are
+Engine release `v2.4.0` adds enterprise drone profiles, with selectable
+sensors for multi-sensor drones: DJI Matrice 4E, 4T, 4D and 4TD, DJI Mavic 3E,
+3T and 3 Multispectral, DJI Matrice 3D and 3TD, and DJI Matrice 30 and 30T. Planning, the contract and `profile_version` are
 unchanged; contract 2 results from v2.0.0 through v2.3.0 replay as before.
 
 ## Ownership
