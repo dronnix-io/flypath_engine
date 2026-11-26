@@ -434,10 +434,15 @@ Rules:
 
 - The direction is the flight-line bearing, clockwise from true north, in
   whole degrees; this is the value written to the WPML `direction`.
+- Geometry is on Pilot 2's sphere (radius 6,371 km): the lines are laid out
+  on a local azimuthal equidistant plane of it, and the route distance is the
+  sum of haversine legs, stored as a 32-bit float as Pilot 2 stores it.
 - Line spacing is the across-track footprint times one minus the side overlap;
-  the line count is the polygon width across the lines, measured with Pilot
-  2's distance scale (0.99868 of WGS84), divided by the spacing and rounded
-  down; the lines are centred in the polygon and run edge to edge.
+  the line count is the polygon width across the lines divided by the spacing,
+  rounded down; the lines are centred in the polygon and run edge to edge.
+  A camera calibrated to Pilot 2 carries `pilot2_footprint_per_m` (`across`,
+  `along`): its footprint per metre of height on the sphere (Matrice 4E and 4D:
+  1.417415 and 1.062653). Other cameras use sensor size over focal length.
 - The route starts at the line end nearest the takeoff reference point
   (optional `takeoff_reference`; by default the mean of the polygon vertices to
   6 decimals, the WPML `takeOffRefPoint` the plugin writes). The first and last
@@ -460,6 +465,39 @@ The result has the plan_2d shape (one flight, `photo_count_kind: "estimate"`)
 plus `capture.shoot_interval_s`, `statistics.batteries_needed` and a
 `dji_route` block (direction, line spacing and count, distance, duration,
 coordinated turns).
+
+### Enterprise System linear routes (`plan_enterprise_strip`)
+
+`plan_enterprise_strip` returns the linear (corridor) route DJI Pilot 2 lays
+out itself (WPML `mappingStrip`). Measured from native Pilot 2 linear routes,
+it reproduces their waypoints to the millimetre.
+
+Request (contract 2): `operation: "plan_enterprise_strip"`, `centre_line` (two
+or more positions), `left_extend_m` and `right_extend_m` (the corridor width
+each side), an enterprise `drone_profile_id`, `profile_version`, `altitude_m`,
+`speed_m_s`, `side_overlap_ratio`, `capture` as for area routes, optional
+`finish_action` and `launch`.
+
+Rules:
+
+- Geometry, spacing and distance as for area routes, on Pilot 2's sphere.
+- Pass count is (left + right) / spacing rounded down, plus one; the passes are
+  centred on the line and the centre line itself is not flown.
+- Each pass is the centre line offset sideways. At a bend the inner side takes
+  the corner where the two offset lines meet; the outer side cuts the corner
+  square (two points, each d tan(deviation / 4) from the offset corner), and
+  two cut points closer than 5 m become the later one. Passes end level with
+  the line ends.
+- The route starts on the rightmost pass at the first vertex and flies the
+  passes back and forth from right to left. First and last waypoints stop.
+- Coordinated-turn damping is a third of the shorter neighbouring leg, up to
+  10 m. Time is route length / speed + 1.5 s + per turn
+  0.311 (v - min(v, sqrt(2.95 r))) - (2 d - r dev) / v, with damping d,
+  deviation dev and r = d / tan(dev / 2).
+
+The result has the area-route shape with `mapping_style: "corridor"` and a
+`dji_route` block (pass spacing, count and offsets, extends, distance,
+duration, battery estimate).
 
 ## Ownership
 

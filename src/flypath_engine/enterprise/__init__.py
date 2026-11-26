@@ -8,5 +8,6 @@ an RC Plus 2; see docs/contract.md.
 """
 
 from .area_route import DIRECTION_CONVENTION, plan_enterprise_area
+from .strip_route import plan_enterprise_strip
 
-__all__ = ("DIRECTION_CONVENTION", "plan_enterprise_area")
+__all__ = ("DIRECTION_CONVENTION", "plan_enterprise_area", "plan_enterprise_strip")

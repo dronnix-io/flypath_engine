@@ -24,6 +24,25 @@ def route_seconds(distance_m, speed_m_s, coordinated_turns):
             + coordinated_turns * turn_allowance_s(speed_m_s))
 
 
+# A coordinated turn of any angle (linear routes bend by any amount). Fitted to
+# Pilot 2's linear routes together with the area-route law, which it matches
+# within 0.1 s at 90 degrees: the drone slows to what its sideways acceleration
+# allows on the turn's arc, and saves the corner it cuts.
+CORNER_SLOWDOWN_S_PER_MS = 0.311
+CORNER_LATERAL_M_S2 = 2.95
+
+
+def corner_seconds(speed_m_s, deviation_rad, damping_m):
+    """Seconds a coordinated turn adds to the straight-line time, for a heading
+    change of `deviation_rad` with Pilot 2's damping distance."""
+    if deviation_rad < 1e-9 or damping_m <= 0:
+        return 0.0
+    radius = damping_m / math.tan(deviation_rad / 2)
+    turn_speed = min(speed_m_s, math.sqrt(CORNER_LATERAL_M_S2 * radius))
+    return (CORNER_SLOWDOWN_S_PER_MS * (speed_m_s - turn_speed)
+            - (2 * damping_m - radius * deviation_rad) / speed_m_s)
+
+
 # Battery estimate. A close estimate only: wind and temperature change real use.
 # Climb and descent speeds are cautious values for a route flight (DJI lists the
 # Matrice 4E maximums as about 10 m/s up and 8 m/s down); transit to the route

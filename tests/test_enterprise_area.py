@@ -48,13 +48,14 @@ def test_matches_the_route_pilot2_saved():
     native = [(point["longitude_deg"], point["latitude_deg"]) for point in pilot2["waypoints"]]
     planned = positions(result)
     assert len(planned) == len(native) == 12
-    # The same points in the same order as Pilot 2, within a metre: it starts at
-    # the line end nearest the takeoff reference point.
+    # The same points in the same order as Pilot 2, within 5 cm on its sphere:
+    # it starts at the line end nearest the takeoff reference point.
     for point, other in zip(native, planned):
-        assert GEOD.inv(*point, *other)[2] < 1.0
+        assert GEOD.inv(*point, *other)[2] < 0.05
     statistics = result["statistics"]
     assert statistics["strip_count"] == 6
-    assert statistics["route_distance_m"] == pytest.approx(pilot2["distance_m"], abs=2.0)
+    # Pilot 2 stores the haversine sum on its 6371 km sphere.
+    assert statistics["route_distance_m"] == pytest.approx(pilot2["distance_m"], abs=0.05)
     assert statistics["known_estimated_seconds"] == pytest.approx(pilot2["duration_s"], abs=3.0)
     assert statistics["photo_count"] == pilot2["photo_count"]
     assert result["capture"]["shoot_interval_s"] == pytest.approx(pilot2["shoot_interval_s"], abs=1e-3)

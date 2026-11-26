@@ -264,12 +264,13 @@
       "payload_sub_enum": 0,
       "payload_position_index": 0,
       "image_format": "visable",
-      "continuous_trigger": true
+      "continuous_trigger": true,
+      "pilot2_footprint_per_m": {"across": 1.417415, "along": 1.062653}
     },
     "available": true,
     "website_code": "matrice4e",
     "verified": "drone 99 / sub 0, payload 88 / sub 0 and imageFormat visable confirmed from native DJI Pilot 2 M4E missions on an RC Plus 2 (2026-11-18). Camera footprint calibrated to native Pilot 2 mapping routes (2026-11-25).",
-    "notes": "DJI Pilot 2. drone_enum 99 and payload_enum 88 match native M4E missions. Focal length and sensor height (12.1977 mm, 12.9619 mm with the 17.3 mm sensor width) are calibrated to Pilot 2's own mapping routes: 1.4183 x altitude across track, 1.0627 x altitude along track, GSD 2.69 cm/px at 100 m. The 0.7 s shot interval is an estimate.",
+    "notes": "DJI Pilot 2. drone_enum 99 and payload_enum 88 match native M4E missions. Focal length and sensor height (12.1977 mm, 12.9619 mm with the 17.3 mm sensor width) are calibrated to Pilot 2's own mapping routes: 1.4183 x altitude across track, 1.0627 x altitude along track, GSD 2.69 cm/px at 100 m. Pilot 2 lays routes out on a 6371 km sphere, where the footprint is 1.417415 and 1.062653 x altitude (pilot2_footprint_per_m). The 0.7 s shot interval is an estimate.",
     "info": "4/3 CMOS  ·  20 MP  ·  24 mm equiv (enterprise)"
   },
   "DJI Matrice 4T": {
@@ -378,7 +379,8 @@
       "payload_sub_enum": 0,
       "payload_position_index": 0,
       "image_format": "visable",
-      "continuous_trigger": true
+      "continuous_trigger": true,
+      "pilot2_footprint_per_m": {"across": 1.417415, "along": 1.062653}
     },
     "available": true,
     "website_code": "matrice4d",

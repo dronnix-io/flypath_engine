@@ -5,8 +5,9 @@ Rules measured from native Pilot 2 area routes saved on an RC Plus 2:
 * the route direction is the flight-line bearing, clockwise from true north;
 * line spacing comes from the camera footprint and the side overlap;
 * the number of lines is the polygon width across the lines divided by the
-  spacing, rounded down, and the lines are centred in the polygon (widths and
-  distances use Pilot 2's slightly shorter measure, DJI_DISTANCE_SCALE);
+  spacing, rounded down, and the lines are centred in the polygon;
+* lengths are on Pilot 2's sphere (see sphere.py): the plane, the spacing and
+  the stored route distance;
 * every line runs from polygon edge to polygon edge;
 * the first and last waypoints stop, every other waypoint is a coordinated
   turn, and the photo interval runs from the first to the last waypoint.
@@ -26,23 +27,20 @@ from shapely.geometry import LineString, Polygon
 from shapely.ops import transform
 
 from ..flight_accounting import mission_statistics
-from ..measurements import route_distance_m, survey_area_m2
+from ..measurements import survey_area_m2
 from ..planning import (
     ENGINE_VERSION, MAX_ALTITUDE_M, MAX_MARGIN_M, PlanningError,
     _ensure_finite_json, _issue, _keys, _number, _optional_bool, _position, _version,
 )
-from ..precision import Projection, canonical_planning, geometry, number, result_numbers
+from ..precision import canonical_planning, geometry, number, result_numbers
 from ..profiles import PROFILE_VERSION, drone_profile
-from . import capture, timing
+from . import capture, sphere, timing
 
 OPERATION = "plan_enterprise_area"
 CAPTURE_MODE = "dji_interval"
 DIRECTION_CONVENTION = "dji_clockwise_from_true_north"
 SHOOT_TYPES = ("time", "distance")
 MAX_ROUTE_WAYPOINTS = 4_000
-# Pilot 2 measures distances about 0.13 % shorter than WGS84 geodesics (median
-# of its saved route distances); it uses the same scale when it counts lines.
-DJI_DISTANCE_SCALE = 0.99868
 GIMBAL_PITCH_DEG = -90
 
 
@@ -85,7 +83,7 @@ def _plan(request):
         reference = {"latitude_deg": round(positions[0]["latitude_deg"], 6),
                      "longitude_deg": round(positions[0]["longitude_deg"], 6)}
 
-    distance = route_distance_m(positions) * DJI_DISTANCE_SCALE
+    distance = sphere.route_distance_m(positions)
     turns = max(0, len(positions) - 2)
     duration = timing.route_seconds(distance, common["speed"], turns)
     interval = photo_spacing / common["speed"]
@@ -270,16 +268,13 @@ def _prepare(request):
 
 
 def _metric(exterior, margin):
-    """The polygon in metres on a true-north plane centred on the area."""
+    """The polygon in metres on a true-north plane of Pilot 2's sphere,
+    centred on the area."""
     longitudes = [point["longitude_deg"] for point in exterior]
     latitudes = [point["latitude_deg"] for point in exterior]
     if max(longitudes) - min(longitudes) > 180:
         raise PlanningError("invalid_geometry", "The survey area cannot cross the antimeridian.", "survey_area")
-    lat0 = number(sum(latitudes) / len(latitudes), 9)
-    lon0 = number(sum(longitudes) / len(longitudes), 9)
-    local = f"+proj=aeqd +lat_0={lat0!r} +lon_0={lon0!r} +datum=WGS84 +units=m +no_defs"
-    forward = Projection("EPSG:4326", local, 3)
-    inverse = Projection(local, "EPSG:4326", 9)
+    forward, inverse = sphere.plane(longitudes, latitudes)
     polygon = Polygon(zip(longitudes, latitudes))
     if polygon.is_empty or not polygon.is_valid:
         raise PlanningError("invalid_geometry", "Survey area must be a valid polygon.", "survey_area")
@@ -299,7 +294,7 @@ def _layout(metric, bearing_deg, spacing):
     turned = affinity.rotate(metric, bearing_deg, origin=(0, 0))
     min_x, min_y, max_x, max_y = turned.bounds
     width = max_x - min_x
-    count = max(1, math.floor(width * DJI_DISTANCE_SCALE / spacing + 1e-9))
+    count = max(1, math.floor(width / spacing + 1e-9))
     inset = (width - (count - 1) * spacing) / 2
     lines = []
     for index in range(count):

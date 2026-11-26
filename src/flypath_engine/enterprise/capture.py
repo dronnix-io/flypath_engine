@@ -4,9 +4,16 @@ import math
 
 
 def footprint_m(camera, altitude_m):
-    """(across-track, along-track) ground footprint of one photo in metres.
+    """(across-track, along-track) ground footprint of one photo in metres of
+    Pilot 2's sphere.
 
-    Pilot 2 flies with the long side of the image across the flight line."""
+    Pilot 2 flies with the long side of the image across the flight line. A
+    camera calibrated to Pilot 2's own routes carries the footprint per metre
+    of height it uses (`pilot2_footprint_per_m`); others use the sensor size
+    over the focal length."""
+    calibrated = camera.get("pilot2_footprint_per_m")
+    if calibrated:
+        return altitude_m * float(calibrated["across"]), altitude_m * float(calibrated["along"])
     focal = float(camera["focal_length_mm"])
     across = altitude_m * float(camera["sensor_width_mm"]) / focal
     along = altitude_m * float(camera["sensor_height_mm"]) / focal
