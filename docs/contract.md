@@ -527,8 +527,8 @@ Rules:
   takes the rest of the cycle.
 - Start, reverse and takeoff reference as for area routes. Time is each leg
   at its speed + 1.5 s + the linear-route turn term + -0.0688 x (speed change)^2
-  / faster speed at each speed change. Photos are an estimate: views x
-  distance / photo spacing.
+  / faster speed at each speed change. Photos: for each piece, views x
+  length / photo spacing rounded up, summed (as Pilot 2 counts them).
 - Two values are fitted: the 1.6 m extra oblique offset (0.1 to 6 m on native
   routes, so lines can sit a few metres off Pilot 2's), and the line count
   (a borderline area can get one line more than Pilot 2, never fewer on the

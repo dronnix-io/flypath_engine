@@ -52,6 +52,12 @@ SPEED_CHANGE_S = -0.0688   # per (speed change)^2 / faster speed, fitted on flat
 VIEW_ORDER = ("nadir", "front_left", "back_right", "back_left", "front_right")
 
 
+def line_reach_m(reach_m):
+    """How far past the polygon, each side, Pilot 2's lines may reach, for an
+    oblique ground reach of height / tan|pitch|."""
+    return LINE_REACH_PER_M * reach_m
+
+
 def plan_enterprise_oblique(request):
     """Return one deterministic, JSON-compatible Pilot 2 Smart Oblique result."""
     with canonical_planning():
@@ -141,8 +147,10 @@ def _plan(request):
         before, after = speeds[index - 1], speeds[index]
         if abs(before - after) > 1e-3:
             duration += SPEED_CHANGE_S * (before - after) ** 2 / max(before, after)
-    photos = math.ceil(sum(leg / photo_spacing * len(view_rows[index] or ())
-                           for index, leg in enumerate(legs)) - 1e-9)
+    # Pilot 2 counts each piece's photos (views x length / photo spacing)
+    # rounded up, and adds them up (matched on two routes, 273 and 268).
+    photos = sum(math.ceil(len(view_rows[index]) * leg / photo_spacing - 1e-9)
+                 for index, leg in enumerate(legs) if view_rows[index])
 
     for index, (stop, position) in enumerate(zip(route, positions)):
         roles = {stop["role"]}
@@ -180,7 +188,7 @@ def _plan(request):
         metric_points, duration, forward.transform(launch["longitude_deg"], launch["latitude_deg"]),
         common["altitude"], speed, budget)
     warnings = [_issue("travel_estimate_incomplete", "Flight time is the route only, as in DJI Pilot 2; the battery estimate adds the trips to and from it."),
-                _issue("smart_oblique_estimate", "Smart Oblique lines follow DJI Pilot 2's rules to within a few metres; photos are an estimate.")]
+                _issue("smart_oblique_estimate", "Smart Oblique lines follow DJI Pilot 2's rules to within a few metres; an area can get one line more than Pilot 2.")]
     if legs_battery is None:
         legs_battery = []
         statistics["batteries_needed"] = max(1, math.ceil(duration / budget - 1e-9))
@@ -226,7 +234,7 @@ def _plan(request):
             },
         },
         "assumptions": [
-            {"code": "dji_pilot2_rules", "message": "Layout, views, speeds and time follow DJI Pilot 2's Smart Oblique rules."},
+            {"code": "dji_pilot2_rules", "message": "Layout, views, speeds, time and photos follow DJI Pilot 2's Smart Oblique rules."},
         ],
         "warnings": warnings,
         "validation": {"export_allowed": True, "errors": []},
@@ -258,7 +266,7 @@ class _Layout:
         self._offsets = {"nadir": (0.0, 0.0), "front_left": (offset, -offset), "front_right": (offset, offset),
                          "back_left": (-offset, -offset), "back_right": (-offset, offset)}
         min_u, _, max_u, _ = turned.bounds
-        count = int(math.floor((max_u - min_u + 2 * LINE_REACH_PER_M * reach) / spacing + 1e-9)) + 1
+        count = int(math.floor((max_u - min_u + 2 * line_reach_m(reach)) / spacing + 1e-9)) + 1
         middle = (min_u + max_u) / 2
         self._lines = [number(middle + (index - (count - 1) / 2) * spacing, 6) for index in range(count)]
 

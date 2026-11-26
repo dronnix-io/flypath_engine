@@ -1,6 +1,7 @@
 """DJI Pilot 2 Smart Oblique area routes, matched to a route Pilot 2 saved."""
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -70,6 +71,18 @@ def test_more_views_fly_slower_and_hold_the_cycle():
             # One capture cycle covers the photo spacing.
             cycle = sum(view["stay_s"] for view in row["oblique_views"])
             assert max(cycle, 0.6 * count) == pytest.approx(spacing / row["speed_m_s"], abs=1e-6)
+
+
+def test_photos_round_up_each_piece_as_pilot2_counts():
+    """Pilot 2 counts each piece's photos (views x length / photo spacing)
+    rounded up, then adds them (matched to its own counts, 273 and 268)."""
+    result = plan_enterprise_oblique(request())
+    rows = result["route"]["waypoints"]
+    spacing = result["capture"]["shot_spacing_m"]
+    expected = sum(
+        math.ceil(len(row["oblique_views"]) * sphere.haversine_m(row["position"], after["position"]) / spacing - 1e-9)
+        for row, after in zip(rows, rows[1:]) if row["oblique_views"])
+    assert result["statistics"]["photo_count"] == expected
 
 
 def test_reverse_starts_where_the_route_ended():
