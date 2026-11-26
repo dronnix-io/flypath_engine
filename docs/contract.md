@@ -499,6 +499,45 @@ The result has the area-route shape with `mapping_style: "corridor"` and a
 `dji_route` block (pass spacing, count and offsets, extends, distance,
 duration, battery estimate).
 
+### Enterprise System Smart Oblique routes (`plan_enterprise_oblique`)
+
+`plan_enterprise_oblique` returns the Smart Oblique area route DJI Pilot 2 lays
+out itself (WPML `mapping2d` with `smartObliqueEnable` 1): one grid while the
+gimbal cycles through up to five views, nadir and four obliques (forward and
+backward, 45 degrees to each side). Measured from 32 native Pilot 2 Smart
+Oblique routes.
+
+Request: the `plan_enterprise_area` request with `operation:
+"plan_enterprise_oblique"` and `gimbal_pitch_deg` (the oblique pitch, -85 to
+-30). `capture.shoot_type` is ignored: the views shoot on their own cycle.
+
+Rules:
+
+- Geometry, spacing and distance as for area routes, on Pilot 2's sphere.
+- Views: nadir (-90, 0); forward (pitch, -45 and +45); backward
+  (max(-125, -180 - pitch), -45 and +45), as Pilot 2 writes them. A view is on
+  while its ground point, 0.70711 x height / tan|pitch| + 1.6 m forward or
+  back and as far to the side, lies inside the polygon grown by 2 m.
+- Lines are centred on the polygon across the direction at the nadir spacing;
+  their count covers the width plus 0.6235 x height / tan|pitch| each side.
+  Each line covers the union of its views, split where a view switches on or
+  off (pieces under 3 m join the one before), with 30 m lead-in and lead-out.
+- Each piece flies at min(route speed, photo spacing / (0.6 s x views)); each
+  view holds 0.6 s, and when the route speed caps the pace the last view
+  takes the rest of the cycle.
+- Start, reverse and takeoff reference as for area routes. Time is each leg
+  at its speed + 1.5 s + the linear-route turn term + -0.0688 x (speed change)^2
+  / faster speed at each speed change. Photos are an estimate: views x
+  distance / photo spacing.
+- Two values are fitted: the 1.6 m extra oblique offset (0.1 to 6 m on native
+  routes, so lines can sit a few metres off Pilot 2's), and the line count
+  (a borderline area can get one line more than Pilot 2, never fewer on the
+  measured routes).
+
+Each waypoint row adds `speed_m_s` and `oblique_views` (the views from it to
+the next waypoint: `view`, `pitch_deg`, `yaw_deg`, `stay_s`, or null). The
+`dji_route` block adds `gimbal_pitch_deg`.
+
 ## Ownership
 
 The shared Python core owns coordinate normalization, direction, 2D, Corridor,

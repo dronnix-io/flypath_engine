@@ -1,0 +1,345 @@
+{
+ "_note": "A DJI Pilot 2 Smart Oblique area route built and saved by Pilot 2 on an RC Plus 2 (Matrice 4E). Longitudes are shifted; distances are unchanged.",
+ "settings": {
+  "altitude_m": 70.0,
+  "speed_m_s": 15.0,
+  "direction_deg": 2,
+  "gimbal_pitch_deg": -50.0,
+  "side_overlap_ratio": 0.8,
+  "front_overlap_ratio": 0.8
+ },
+ "exterior": [
+  {
+   "latitude_deg": 51.1771356114799,
+   "longitude_deg": -0.282365898554
+  },
+  {
+   "latitude_deg": 51.1771304453722,
+   "longitude_deg": -0.281555325055
+  },
+  {
+   "latitude_deg": 51.1765242830973,
+   "longitude_deg": -0.281599997389
+  },
+  {
+   "latitude_deg": 51.1764889808371,
+   "longitude_deg": -0.282410570834
+  }
+ ],
+ "takeoff_reference": {
+  "latitude_deg": 51.174741,
+  "longitude_deg": -0.2825
+ },
+ "pilot2": {
+  "waypoints": [
+   {
+    "latitude_deg": 51.1758378811776,
+    "longitude_deg": -0.282891565221,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.176107513373,
+    "longitude_deg": -0.282876549425,
+    "views": [
+     "FR"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1767818083158,
+    "longitude_deg": -0.282838997222,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.176875871876,
+    "longitude_deg": -0.282833758635,
+    "views": [
+     "BR"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1775501668049,
+    "longitude_deg": -0.282796205181,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1778197989881,
+    "longitude_deg": -0.28278118827,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1778179859027,
+    "longitude_deg": -0.282496448687,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.177548353756,
+    "longitude_deg": -0.282511467263,
+    "views": [
+     "FL"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1768883088016,
+    "longitude_deg": -0.282548231186,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1767799953707,
+    "longitude_deg": -0.282554264048,
+    "views": [
+     "BL"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1761199504028,
+    "longitude_deg": -0.282591026745,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1758503182439,
+    "longitude_deg": -0.282606044215,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1758627546152,
+    "longitude_deg": -0.282320523056,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1761323867376,
+    "longitude_deg": -0.282305503912,
+    "views": [
+     "FR"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1764763617947,
+    "longitude_deg": -0.282286343437,
+    "views": [
+     "N",
+     "FR"
+    ],
+    "speed_m_s": 12.3976125717163
+   },
+   {
+    "latitude_deg": 51.1767781817345,
+    "longitude_deg": -0.282269530896,
+    "views": [
+     "N"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1769007450322,
+    "longitude_deg": -0.282262703583,
+    "views": [
+     "N",
+     "BR"
+    ],
+    "speed_m_s": 12.3976125717163
+   },
+   {
+    "latitude_deg": 51.1771528519794,
+    "longitude_deg": -0.282248660005,
+    "views": [
+     "BR"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1775465400158,
+    "longitude_deg": -0.282226729368,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1778161721261,
+    "longitude_deg": -0.282211709127,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.177420669678,
+    "longitude_deg": -0.281948902914,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1771510376014,
+    "longitude_deg": -0.281963924563,
+    "views": [
+     "N"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1764887973879,
+    "longitude_deg": -0.282000818314,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1762191653046,
+    "longitude_deg": -0.282015839356,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1758072171091,
+    "longitude_deg": -0.281753960164,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1760768491589,
+    "longitude_deg": -0.281738937725,
+    "views": [
+     "FL"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1765012322861,
+    "longitude_deg": -0.281715293037,
+    "views": [
+     "N",
+     "FL"
+    ],
+    "speed_m_s": 12.3976125717163
+   },
+   {
+    "latitude_deg": 51.1767555345982,
+    "longitude_deg": -0.281701124266,
+    "views": [
+     "N"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1768452072468,
+    "longitude_deg": -0.281696128005,
+    "views": [
+     "N",
+     "BL"
+    ],
+    "speed_m_s": 12.3976125717163
+   },
+   {
+    "latitude_deg": 51.1771492225323,
+    "longitude_deg": -0.281679189143,
+    "views": [
+     "BL"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1775238926721,
+    "longitude_deg": -0.281658313286,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1777935247096,
+    "longitude_deg": -0.281643289729,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1777917088622,
+    "longitude_deg": -0.281358550353,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1775220768612,
+    "longitude_deg": -0.281373575576,
+    "views": [
+     "FR"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1768576414034,
+    "longitude_deg": -0.281410600439,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1767537188912,
+    "longitude_deg": -0.281416391299,
+    "views": [
+     "BR"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1760892834197,
+    "longitude_deg": -0.281453414929,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1758196514065,
+    "longitude_deg": -0.281468439042,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1758320850089,
+    "longitude_deg": -0.281182917765,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1761017169855,
+    "longitude_deg": -0.281167891979,
+    "views": [
+     "FL"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1767519024931,
+    "longitude_deg": -0.281131658355,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.176870074865,
+    "longitude_deg": -0.281125072719,
+    "views": [
+     "BL"
+    ],
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1775202603591,
+    "longitude_deg": -0.281088837887,
+    "views": null,
+    "speed_m_s": 15.0
+   },
+   {
+    "latitude_deg": 51.1777898923237,
+    "longitude_deg": -0.281073811,
+    "views": null,
+    "speed_m_s": 15.0
+   }
+  ],
+  "distance_m": 1625.27185058594,
+  "duration_s": 148.314682006836
+ }
+}
