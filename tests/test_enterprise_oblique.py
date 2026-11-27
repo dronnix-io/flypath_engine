@@ -13,6 +13,7 @@ from flypath_engine.enterprise.oblique_route import views
 from flypath_engine.profiles import PROFILE_VERSION
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "pilot2_smart_oblique_route.json").read_text(encoding="utf-8"))
+LINES = json.loads((Path(__file__).parent / "fixtures" / "pilot2_smart_oblique_lines.json").read_text(encoding="utf-8"))
 SHORT = {"nadir": "N", "front_left": "FL", "front_right": "FR", "back_left": "BL", "back_right": "BR"}
 
 
@@ -51,6 +52,24 @@ def test_matches_the_route_pilot2_saved():
         assert row["speed_m_s"] == pytest.approx(native["speed_m_s"], abs=1e-4)
     assert result["dji_route"]["distance_m"] == pytest.approx(pilot2["distance_m"], rel=0.01)
     assert result["dji_route"]["duration_s"] == pytest.approx(pilot2["duration_s"], abs=6.0)
+
+
+@pytest.mark.parametrize("pitch", sorted(LINES["pilot2_line_counts"], key=float))
+def test_line_count_follows_the_angle_as_pilot2(pitch):
+    """Steeper views reach less far to the side, so Pilot 2 adds fewer lines
+    past the area; one area saved by Pilot 2 at each of its angles."""
+    settings = LINES["settings"]
+    result = plan_enterprise_oblique(request(
+        survey_area={"exterior": LINES["exterior"], "holes": []},
+        altitude_m=settings["altitude_m"], speed_m_s=settings["speed_m_s"],
+        side_overlap_ratio=settings["side_overlap_ratio"],
+        direction={"mode": "manual", "convention": DIRECTION_CONVENTION, "value_deg": settings["direction_deg"]},
+        capture={"mode": "dji_interval", "shoot_type": "time", "front_overlap_ratio": settings["front_overlap_ratio"]},
+        takeoff_reference=LINES["takeoff_reference"], gimbal_pitch_deg=float(pitch)))
+    # The lines run north, so each line keeps one longitude.
+    longitudes = sorted(row["position"]["longitude_deg"] for row in result["route"]["waypoints"])
+    lines = 1 + sum(1 for a, b in zip(longitudes, longitudes[1:]) if b - a > 1e-4)
+    assert lines == LINES["pilot2_line_counts"][pitch]
 
 
 def test_backward_views_tilt_past_straight_down():

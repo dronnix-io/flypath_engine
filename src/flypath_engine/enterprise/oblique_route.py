@@ -8,8 +8,10 @@ saved on an RC Plus 2 (Matrice 4E, 32 routes):
 * geometry on Pilot 2's sphere; the plane is turned so v runs along the route
   direction (bearing clockwise from true north) and u to its right;
 * lines are centred on the polygon across the direction, at the nadir line
-  spacing; their count covers the polygon width plus the oblique reach each
-  side (LINE_REACH_PER_M x height / tan|pitch|);
+  spacing; their count covers the polygon width plus, each side,
+  LINE_REACH_PER_M x height / tan|pitch| less LINE_REACH_SPACING x the line
+  spacing (fitted on 29 Pilot 2 routes from 2026, all angles 10 to 45 degrees;
+  one of them, at 60 m, has one line more than this gives);
 * a view is on while its ground point lies inside the polygon grown by 2 m.
   An oblique view looks OBLIQUE_OFFSET forward or back and as far to the side,
   0.70711 x height / tan|pitch| plus a small extra Pilot 2 adds (measured 0.1
@@ -23,8 +25,8 @@ saved on an RC Plus 2 (Matrice 4E, 32 routes):
 * the route starts at the line end nearest the takeoff reference point.
 
 Two constants are fitted, not exact: OBLIQUE_EXTRA_M (lines may sit up to a few
-metres off Pilot 2's) and LINE_REACH_PER_M (a borderline area can get one line
-more than Pilot 2; it is set so it never gets one fewer on the measured routes).
+metres off Pilot 2's) and the line reach (a borderline area can get one line
+more or fewer than Pilot 2).
 """
 
 import math
@@ -45,7 +47,8 @@ VIEW_SECONDS = 0.6
 MERGE_M = 3.0
 OBLIQUE_EXTRA_M = 1.6
 OBLIQUE_AXIS_PER_M = math.sqrt(0.5)
-LINE_REACH_PER_M = 0.6235
+LINE_REACH_PER_M = 0.698
+LINE_REACH_SPACING = 0.184
 BACK_PITCH_LIMIT_DEG = -125.0
 # Pilot 2 offers Smart Oblique angles of 10 to 45 degrees from vertical.
 MIN_PITCH_DEG, MAX_PITCH_DEG = -80.0, -45.0
@@ -53,10 +56,10 @@ SPEED_CHANGE_S = -0.0688   # per (speed change)^2 / faster speed, fitted on flat
 VIEW_ORDER = ("nadir", "front_left", "back_right", "back_left", "front_right")
 
 
-def line_reach_m(reach_m):
+def line_reach_m(reach_m, spacing_m):
     """How far past the polygon, each side, Pilot 2's lines may reach, for an
-    oblique ground reach of height / tan|pitch|."""
-    return LINE_REACH_PER_M * reach_m
+    oblique ground reach of height / tan|pitch| and the nadir line spacing."""
+    return LINE_REACH_PER_M * reach_m - LINE_REACH_SPACING * spacing_m
 
 
 def plan_enterprise_oblique(request):
@@ -267,7 +270,7 @@ class _Layout:
         self._offsets = {"nadir": (0.0, 0.0), "front_left": (offset, -offset), "front_right": (offset, offset),
                          "back_left": (-offset, -offset), "back_right": (-offset, offset)}
         min_u, _, max_u, _ = turned.bounds
-        count = int(math.floor((max_u - min_u + 2 * line_reach_m(reach)) / spacing + 1e-9)) + 1
+        count = max(1, int(math.floor((max_u - min_u + 2 * line_reach_m(reach, spacing)) / spacing + 1e-9)) + 1)
         middle = (min_u + max_u) / 2
         self._lines = [number(middle + (index - (count - 1) / 2) * spacing, 6) for index in range(count)]
 

@@ -519,7 +519,8 @@ Rules:
   while its ground point, 0.70711 x height / tan|pitch| + 1.6 m forward or
   back and as far to the side, lies inside the polygon grown by 2 m.
 - Lines are centred on the polygon across the direction at the nadir spacing;
-  their count covers the width plus 0.6235 x height / tan|pitch| each side.
+  their count covers the width plus, each side, 0.698 x height / tan|pitch|
+  less 0.184 x the line spacing.
   Each line covers the union of its views, split where a view switches on or
   off (pieces under 3 m join the one before), with 30 m lead-in and lead-out.
 - Each piece flies at min(route speed, photo spacing / (0.6 s x views)); each
