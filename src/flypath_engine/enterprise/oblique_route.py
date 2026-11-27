@@ -47,7 +47,8 @@ OBLIQUE_EXTRA_M = 1.6
 OBLIQUE_AXIS_PER_M = math.sqrt(0.5)
 LINE_REACH_PER_M = 0.6235
 BACK_PITCH_LIMIT_DEG = -125.0
-MIN_PITCH_DEG, MAX_PITCH_DEG = -85.0, -30.0
+# Pilot 2 offers Smart Oblique angles of 10 to 45 degrees from vertical.
+MIN_PITCH_DEG, MAX_PITCH_DEG = -80.0, -45.0
 SPEED_CHANGE_S = -0.0688   # per (speed change)^2 / faster speed, fitted on flat routes
 VIEW_ORDER = ("nadir", "front_left", "back_right", "back_left", "front_right")
 

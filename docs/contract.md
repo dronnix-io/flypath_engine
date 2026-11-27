@@ -508,8 +508,8 @@ backward, 45 degrees to each side). Measured from 32 native Pilot 2 Smart
 Oblique routes.
 
 Request: the `plan_enterprise_area` request with `operation:
-"plan_enterprise_oblique"` and `gimbal_pitch_deg` (the oblique pitch, -85 to
--30). `capture.shoot_type` is ignored: the views shoot on their own cycle.
+"plan_enterprise_oblique"` and `gimbal_pitch_deg` (the oblique pitch, -80 to
+-45; Pilot 2 shows it as 10 to 45 degrees from vertical). `capture.shoot_type` is ignored: the views shoot on their own cycle.
 
 Rules:
 

@@ -98,6 +98,8 @@ def test_reverse_starts_where_the_route_ended():
 @pytest.mark.parametrize("changes, code", [
     ({"gimbal_pitch_deg": -90}, "number_out_of_range"),
     ({"gimbal_pitch_deg": -20}, "number_out_of_range"),
+    ({"gimbal_pitch_deg": -85}, "number_out_of_range"),
+    ({"gimbal_pitch_deg": -40}, "number_out_of_range"),
     ({"drone_profile_id": "mini4pro"}, "unsupported_drone"),
 ])
 def test_rejects_requests_pilot2_cannot_fly(changes, code):
