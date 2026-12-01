@@ -35,7 +35,7 @@ from .flight_accounting import WaypointStops, legacy_engine, mission_statistics,
 from .measurements import _WGS84, survey_area_m2
 from .planning import (
     CONTRACT_VERSION, DIRECTION_CONVENTION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_MARGIN_M,
-    MAX_ROUTE_WAYPOINTS, PlanningError, _balanced_boundaries, _balanced_boundaries_solver,
+    MAX_ROUTE_WAYPOINTS, PlanningError, _balanced_boundaries,
     waypoint_limit_cap,
     _edge_distances, _ensure_finite_json, _flight_location, _flight_result, _integer, _issue, _keys,
     _locations, _number, _route_metadata, _validate_area, _version,
@@ -197,11 +197,12 @@ def plan_oblique(request, *, engine_version=None):
     budget = (speed, mode, photo_allowance, usable_seconds, finish_action, locations)
 
     blocking = []
+    flights = None
     if not legacy_engine(engine_version):
         flights = _flights_across_passes(passes, points, edges, split, waypoint_limit, requested_flights,
                                          speed, mode, interval, usable_seconds, finish_action, locations,
-                                         blocking)
-    else:
+                                         blocking, budget)
+    if flights is None:
         flights = _flights_per_pass(passes, points, edges, split, waypoint_limit, requested_flights, budget,
                                     speed, mode, interval, photo_allowance, usable_seconds, finish_action,
                                     locations, blocking)
@@ -368,45 +369,57 @@ PASS_START_HOVER_S = 3.0
 
 
 def _flights_across_passes(passes, points, edges, split, limit, requested, speed, mode, interval,
-                           usable, finish_action, locations, blocking):
-    """Engine 2.4.0 and later: flights follow the battery and the waypoint
-    limit alone, as in plan_2d. A flight may run on into the next pass; at
-    that pass's first waypoint the camera turns to its pitch (full auto also
-    hovers there)."""
+                           usable, finish_action, locations, blocking, budget):
+    """Engine 2.4.0 and later: a flight carries whole passes, as many in a
+    row as one battery and the waypoint limit allow; at each later pass's
+    first waypoint the camera turns to its pitch (full auto also hovers
+    there). A pass too long for one flight is cut into its own flights, as
+    before 2.4.0. When fewer flights come out than `requested_flights`, the
+    passes are split as before 2.4.0."""
     starts = {survey_pass["start"]: survey_pass for survey_pass in passes}
     pauses = {index: PASS_START_HOVER_S for index in starts if index} if mode == "full_auto" else {}
     stops = WaypointStops(speed, interval, pauses)
-    n = len(points)
-    chosen = None
-    if split["enabled"]:
-        max_flights = max(1, n - 1)
-        if requested > max_flights:
-            raise PlanningError("too_many_requested_flights", "requested_flights exceeds the available route edges.",
-                                "split.requested_flights")
-        minimum = max(requested, math.ceil((n - 1) / (limit - 1)) if n > 1 else 1)
-        solve = _balanced_boundaries_solver(points, edges, limit, speed, mode, stops, usable, finish_action,
-                                            locations)
-        for count in range(minimum, max_flights + 1):
-            chosen = solve(count)
-            if chosen:
-                break
-        if not chosen:
-            blocking.append(_issue("flight_cannot_fit",
-                                   "No valid split fits the waypoint and usable battery-time limits."))
-    if not chosen:
-        chosen = [(0, n - 1)]
+
+    def result(index, start, end):
+        return _flight_result(index, start, end, points, edges, speed, mode, interval, stops, usable,
+                              finish_action, _flight_location(locations, index), pitch_deg=pass_at(start)["pitch"])
 
     def pass_at(index):
         return max((survey_pass for survey_pass in passes if survey_pass["start"] <= index),
                    key=lambda survey_pass: survey_pass["start"])
 
+    def fits(index, start, end):
+        return end - start + 1 <= limit and result(index, start, end)["known_estimated_seconds"] <= usable
+
+    chosen, at = [], 0
+    while at < len(passes):
+        first = passes[at]
+        if not fits(len(chosen), first["start"], first["end"]):
+            # One pass is too long for a flight: cut it as before 2.4.0.
+            cut = (_pass_boundaries(first, points, edges, limit, budget)
+                   if split["enabled"] else [(first["start"], first["end"])])
+            if cut is None:
+                if not any(error["code"] == "flight_cannot_fit" for error in blocking):
+                    blocking.append(_issue("flight_cannot_fit",
+                                           "No valid split fits the waypoint and usable battery-time limits."))
+                cut = [(first["start"], first["end"])]
+            chosen += cut
+            at += 1
+            continue
+        last = at
+        while last + 1 < len(passes) and fits(len(chosen), first["start"], passes[last + 1]["end"]):
+            last += 1
+        chosen.append((first["start"], passes[last]["end"]))
+        at = last + 1
+    if split["enabled"] and len(chosen) < requested:
+        return None
+
+    def turn(at):
+        return {"type": "rotate_camera", "waypoint_index": at, "pitch_deg": starts[at]["pitch"]}
+
     flights = []
     for index, (start, end) in enumerate(chosen):
-        flight = _flight_result(index, start, end, points, edges, speed, mode, interval, stops, usable,
-                                finish_action, _flight_location(locations, index), pitch_deg=pass_at(start)["pitch"])
-        def turn(at):
-            return {"type": "rotate_camera", "waypoint_index": at, "pitch_deg": starts[at]["pitch"]}
-
+        flight = result(index, start, end)
         if mode == "full_auto":
             actions = []
             for action in flight["actions"]:

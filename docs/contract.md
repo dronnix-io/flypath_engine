@@ -269,13 +269,14 @@ The result uses the `plan_2d` shape with these differences:
   heading of a `full` pass, or `null` (face along the path) on the nadir and
   `fast` passes; pass boundaries carry the `pass_start` and `pass_end` roles,
   and strips carry `pass_index`
-- from engine 2.4.0 flights follow the battery and the waypoint limit alone,
-  as in `plan_2d`: without splitting the route is one flight; with splitting
-  it is cut into the fewest balanced flights that fit (at least
-  `requested_flights`), sharing their seams, and a flight may run on from one
-  pass into the next. Before 2.4.0 (and in replays of those results) a flight
-  never spans two passes: every pass is cut into its own flights, and a
-  pass's first flight starts at its `pass_start` waypoint
+- from engine 2.4.0 a flight carries whole passes: as many passes in a row
+  as one battery and the waypoint limit allow. A pass too long for one
+  flight is cut into its own flights as before (with splitting; without it,
+  it stays one flight and returns the splitting errors). When that gives
+  fewer flights than `requested_flights`, the passes are split as before
+  2.4.0. Before 2.4.0 (and in replays of those results) a flight never spans
+  two passes: every pass is cut into its own flights. A pass's first flight
+  starts at its `pass_start` waypoint
 - every flight turns the camera to its pass pitch at its first waypoint, and
   again at the `pass_start` waypoint of each later pass it reaches;
   full-auto adds a 3-second hover at each of those turns and a photo at
@@ -283,9 +284,8 @@ The result uses the `plan_2d` shape with these differences:
 - `capture.shot_spacing_m` reports the shortest pass spacing, and
   `survey_area_m2` the drawn area
 
-Without splitting, a route (before 2.4.0, a pass) above the waypoint limit or
-one battery returns `splitting_required_waypoint_limit` or
-`splitting_required_battery_limit`.
+Without splitting, a pass above the waypoint limit or one battery returns
+`splitting_required_waypoint_limit` or `splitting_required_battery_limit`.
 
 ## Engine v2.2.0
 

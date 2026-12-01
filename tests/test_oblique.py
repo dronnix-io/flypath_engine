@@ -140,14 +140,25 @@ def test_waypoints_carry_pass_heading_and_flights_tilt_the_camera():
         assert len(photos) == flight["waypoint_count"]
 
 
-def test_flights_follow_the_battery_not_the_passes():
-    """Engine 2.4.0: a short oblique mission flies its passes in as few
-    flights as the battery allows; a replay of 2.3.0 keeps a flight per pass."""
+def test_flights_carry_whole_passes_while_the_battery_lasts():
+    """Engine 2.4.0: a flight carries whole passes, as many in a row as one
+    battery allows; a replay of 2.3.0 keeps a flight per pass."""
     result = plan_oblique(_request(pattern="fast"))
     passes = result["oblique"]["passes"]
+    rows = result["route"]["waypoints"]
     assert len(result["flights"]) < len(passes)
     usable = result["flights"][0]["usable_battery_seconds"]
-    assert all(flight["known_estimated_seconds"] <= usable for flight in result["flights"])
+    for flight in result["flights"]:
+        assert flight["known_estimated_seconds"] <= usable
+        assert "pass_start" in rows[flight["route_start_waypoint_index"]]["roles"]
+        assert "pass_end" in rows[flight["route_end_waypoint_index"]]["roles"]
+    # A pass too long for one battery is still cut into its own flights.
+    long = plan_oblique(_request(pattern="fast", altitude_m=30))
+    rows = long["route"]["waypoints"]
+    assert any(rows[flight["route_start_waypoint_index"]]["pass_index"]
+               == rows[flight["route_end_waypoint_index"]]["pass_index"]
+               and "pass_start" not in rows[flight["route_start_waypoint_index"]]["roles"]
+               for flight in long["flights"])
     old = plan_oblique(_request(pattern="fast"), engine_version="2.3.0")
     rows = old["route"]["waypoints"]
     assert len(old["flights"]) >= len(passes)
@@ -184,8 +195,8 @@ def test_requested_flights_beyond_passes_adds_flights():
 def test_unsplit_pass_over_the_waypoint_limit_needs_splitting():
     result = plan_oblique(_request(split={"enabled": False, "max_waypoints_per_flight": 30}))
     codes = [error["code"] for error in result["validation"]["errors"]]
-    assert "splitting_required_waypoint_limit" in codes
-    assert len(result["flights"]) == 1
+    assert codes == ["splitting_required_waypoint_limit"]
+    assert len(result["flights"]) == 5
 
 
 def test_semi_auto_uses_speed_and_interval_and_estimates_photos():
