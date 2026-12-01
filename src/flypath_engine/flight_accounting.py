@@ -1,5 +1,32 @@
 """Internal flight records and mission totals for the planning operations."""
 
+import math
+
+
+def stop_allowance(profile, speed, interval):
+    """Full-auto time spent stopping at the photo waypoints. A consumer drone
+    gets a fixed allowance per photo waypoint (2.5 s, or the camera interval
+    if longer); an enterprise drone gets DJI Pilot 2's per-leg rule."""
+    if profile.get("category") == "enterprise":
+        from .enterprise.timing import WaypointStops
+        return WaypointStops(speed)
+    return max(2.5, interval)
+
+
+def stop_seconds(allowance, edges, start, end):
+    """Stop time of route points start to end (edges[i] joins points i and
+    i + 1) under a stop_allowance."""
+    if isinstance(allowance, (int, float)):
+        return (end - start + 1) * allowance
+    return math.fsum(allowance.leg(distance) for distance in edges[start:end])
+
+
+def stop_table(allowance, edges):
+    """Running stop totals for a per-leg allowance (see stop_seconds), or None
+    for a fixed one."""
+    return None if isinstance(allowance, (int, float)) else allowance.prefix(edges)
+
+
 def flight_record(index, start, end, actions, route_distance, outbound, recovery,
                   photo_count, capture_seconds, startup_seconds, speed, budget, mode):
     """Account for one inclusive route portion after its actions and travel are chosen."""

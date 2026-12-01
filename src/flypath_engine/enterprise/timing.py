@@ -43,6 +43,47 @@ def corner_seconds(speed_m_s, deviation_rad, damping_m):
             - (2 * damping_m - radius * deviation_rad) / speed_m_s)
 
 
+# Waypoint missions (enterprise Waypoint mode): the drone stops at every
+# waypoint. Fitted to the duration Pilot 2 stores with waypoint missions on an
+# RC Plus 2 (three of its own and a FlyPath 2D mission, 5 to 21 m/s; within
+# 1 %, and 1.7 % for one made by the 2025 Pilot 2): each leg speeds up and
+# brakes at 3.8 m/s2, and each stop adds 1.7 s.
+# Hovers count at their length; photos add nothing more.
+WAYPOINT_ACCELERATION_M_S2 = 3.8
+WAYPOINT_STOP_S = 1.7
+
+
+def waypoint_leg_seconds(distance_m, speed_m_s):
+    """Seconds Pilot 2 gives one leg of a waypoint mission, stop included. A
+    leg too short to reach the set speed is flown speeding up then braking."""
+    accel = WAYPOINT_ACCELERATION_M_S2
+    if distance_m >= speed_m_s * speed_m_s / accel:
+        moving = distance_m / speed_m_s + speed_m_s / accel
+    else:
+        moving = 2 * math.sqrt(max(0.0, distance_m) / accel)
+    return moving + WAYPOINT_STOP_S
+
+
+class WaypointStops:
+    """Stop time of a full-auto route as Pilot 2 estimates it: what each leg
+    adds to its distance / speed. Planners use it for an enterprise drone in
+    place of the fixed allowance per photo waypoint."""
+
+    def __init__(self, speed_m_s):
+        self.speed = float(speed_m_s)
+
+    def leg(self, distance_m):
+        return waypoint_leg_seconds(distance_m, self.speed) - distance_m / self.speed
+
+    def prefix(self, edges):
+        """Running totals by route point: prefix[end] - prefix[start] is the
+        stop time of the waypoints start to end."""
+        totals = [0.0]
+        for distance in edges:
+            totals.append(totals[-1] + self.leg(distance))
+        return totals
+
+
 # Battery estimate. A close estimate only: wind and temperature change real use.
 # Climb and descent speeds are cautious values for a route flight (DJI lists the
 # Matrice 4E maximums as about 10 m/s up and 8 m/s down); transit to the route

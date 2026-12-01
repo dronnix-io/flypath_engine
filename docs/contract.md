@@ -539,6 +539,19 @@ Each waypoint row adds `speed_m_s` and `oblique_views` (the views from it to
 the next waypoint: `view`, `pitch_deg`, `yaw_deg`, `stay_s`, or null). The
 `dji_route` block adds `gimbal_pitch_deg`.
 
+### Enterprise Waypoint (full-auto) flight time
+
+An enterprise drone flies a full-auto plan (`plan_2d`, `plan_oblique`,
+`plan_corridor`, `plan_orbit`, `plan_panorama`) as a DJI Pilot 2 waypoint
+mission that stops at every waypoint. For a profile with `category:
+"enterprise"`, `capture_allowance_seconds` is Pilot 2's stop time instead of
+2.5 s (or the camera interval) per photo waypoint: each leg of length d at
+speed v takes d / v + v / 3.8 s, or 2 x sqrt(d / 3.8) s when it is too short to
+reach v, plus 1.7 s for the stop; the allowance is what that adds to d / v.
+Hovers count as before. Measured from waypoint missions Pilot 2 timed on an RC
+Plus 2 (5 to 21 m/s, within 2 %). Splitting uses the same time. Consumer
+profiles are unchanged.
+
 ## Ownership
 
 The shared Python core owns coordinate normalization, direction, 2D, Corridor,

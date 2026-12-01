@@ -3,7 +3,7 @@
 import math
 
 from . import grid
-from .flight_accounting import flight_record, mission_statistics
+from .flight_accounting import flight_record, mission_statistics, stop_allowance, stop_seconds, stop_table
 from .measurements import route_distance_m, survey_area_m2
 from .profiles import PROFILE_VERSION, drone_profile
 from .precision import versioned
@@ -183,7 +183,7 @@ def plan_2d(request):
         raise PlanningError("too_many_requested_flights", "requested_flights exceeds the available route edges.", "split.requested_flights")
     per_flight_locations = locations is not None and locations[0] == "per_flight"
     usable_seconds = _number(aircraft.get("battery_safe_min"), "drone_profile.aircraft.battery_safe_min", minimum=0, exclusive=True) * 60
-    photo_allowance = max(2.5, interval)
+    photo_allowance = stop_allowance(profile, speed, interval)
     edges = _edge_distances(points)
 
     minimum_by_waypoints = math.ceil((len(points) - 1) / (waypoint_limit - 1)) if len(points) > 1 else 1
@@ -295,6 +295,7 @@ def _balanced_boundaries(points, edges, count, limit, speed, mode, photo_allowan
     prefix = [0.0]
     for distance in edges:
         prefix.append(prefix[-1] + distance)
+    stops = stop_table(photo_allowance, edges)
     location_costs = []
     first_waypoint_recovery = {}
     for flight_index in range(count):
@@ -320,7 +321,8 @@ def _balanced_boundaries(points, edges, count, limit, speed, mode, photo_allowan
             for end in range(min_end, max_end + 1):
                 seconds = (prefix[end] - prefix[start]) / speed
                 if mode == "full_auto":
-                    seconds += (end - start + 1) * photo_allowance + 3
+                    seconds += ((end - start + 1) * photo_allowance if stops is None
+                                else stops[end] - stops[start]) + 3
                 outbound, recovery = location_costs[used]
                 seconds += outbound[start] + recovery[end]
                 if finish_action == "return_to_first_waypoint":
@@ -353,6 +355,7 @@ def _balanced_boundaries_solver(points, edges, limit, speed, mode, photo_allowan
     prefix = [0.0]
     for distance in edges:
         prefix.append(prefix[-1] + distance)
+    stops = stop_table(photo_allowance, edges)
     current = {0: (0.0, None)}
     solutions = [None]
     first_waypoint_recovery = {}
@@ -384,7 +387,8 @@ def _balanced_boundaries_solver(points, edges, limit, speed, mode, photo_allowan
                 for end in range(min_end, max_end + 1):
                     seconds = (prefix[end] - prefix[start]) / speed
                     if mode == "full_auto":
-                        seconds += (end - start + 1) * photo_allowance + 3
+                        seconds += ((end - start + 1) * photo_allowance if stops is None
+                                    else stops[end] - stops[start]) + 3
                     seconds += outbound[start] + recovery[end]
                     if finish_action == "return_to_first_waypoint":
                         pair = (start, end)
@@ -413,7 +417,7 @@ def _balanced_boundaries_solver(points, edges, limit, speed, mode, photo_allowan
 def _segment_seconds(edges, start, end, speed, mode, photo_allowance):
     seconds = sum(edges[start:end]) / speed
     if mode == "full_auto":
-        seconds += (end - start + 1) * photo_allowance + 3
+        seconds += stop_seconds(photo_allowance, edges, start, end) + 3
     return seconds
 
 
@@ -428,7 +432,7 @@ def _flight_result(index, start, end, points, edges, speed, mode, interval, phot
         recovery = _distance(points[end], points[start])
     else:
         recovery = _distance(points[end], home) if recovery_required and home else (0.0 if not recovery_required else None)
-    capture_seconds = (end - start + 1) * photo_allowance if mode == "full_auto" else 0.0
+    capture_seconds = stop_seconds(photo_allowance, edges, start, end) if mode == "full_auto" else 0.0
     startup_seconds = 3.0 if mode == "full_auto" else 0.0
     if mode == "full_auto":
         actions = []

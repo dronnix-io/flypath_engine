@@ -16,7 +16,7 @@ without ``rings`` and without splitting keeps the v1.2.0 result shape.
 import itertools
 import math
 
-from .flight_accounting import flight_record, mission_statistics
+from .flight_accounting import flight_record, mission_statistics, stop_allowance, stop_seconds
 from .measurements import _WGS84, route_distance_m
 from .planning import (
     CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT, PlanningError,
@@ -127,6 +127,7 @@ def plan_orbit(request):
     common = {
         "centre": centre, "direction": direction, "start_bearing": start_bearing, "mode": mode,
         "speed": speed, "interval": interval, "finish_action": finish_action,
+        "allowance": stop_allowance(profile, speed, interval),
         "waypoint_limit": waypoint_limit, "usable_seconds": usable_seconds,
         "profile_id": profile_id, "profile_name": profile_name,
         "split_enabled": split_enabled, "requested_flights": requested_flights,
@@ -277,7 +278,13 @@ def _single_ring_result(ring, common):
     points, last = ring["points"], len(ring["points"]) - 1
     full_auto = common["mode"] == "full_auto"
     recovery = _recovery(points[0], points[last], common["finish_action"])
-    capture_seconds = ring["photo_count"] * max(2.5, common["interval"]) if full_auto else 0.0
+    allowance = common["allowance"]
+    if not full_auto:
+        capture_seconds = 0.0
+    elif isinstance(allowance, (int, float)):
+        capture_seconds = ring["photo_count"] * allowance
+    else:
+        capture_seconds = stop_seconds(allowance, ring["edges"], 0, last)
     startup_seconds = STARTUP_WAIT_S if full_auto else 0.0
     flight, blocking = _flight_and_checks(
         points, _ring_actions(0, ring, full_auto), ring["route_distance"], recovery,
@@ -427,7 +434,7 @@ def _ring_flight(index, start, end, route, common):
             actions.append({"type": "take_photo", "waypoint_index": waypoint_index})
     if full_auto:
         photo_count = end - start + 1
-        capture_seconds = photo_count * max(2.5, common["interval"])
+        capture_seconds = stop_seconds(common["allowance"], route["edges"], start, end)
         startup_seconds = STARTUP_WAIT_S * tilts
     else:
         photo_count = math.floor(route_distance / route["shot_spacing"]) + 1
@@ -499,7 +506,7 @@ def _ring_parts(strip, count, route, common):
     start, end = strip["start_waypoint_index"], strip["end_waypoint_index"]
     found = _balanced_boundaries(
         route["points"][start:end + 1], route["edges"][start:end], count, common["waypoint_limit"],
-        common["speed"], common["mode"], max(2.5, common["interval"]), common["usable_seconds"],
+        common["speed"], common["mode"], common["allowance"], common["usable_seconds"],
         common["finish_action"], None)
     if not found:
         return None
