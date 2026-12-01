@@ -32,7 +32,7 @@ from .measurements import _WGS84, route_distance_m, survey_area_m2
 from .flight_accounting import WaypointStops, flight_record, mission_statistics, stop_seconds
 from .orbit import FINISH_ACTIONS, _recovery, _signed_degrees
 from .planning import (
-    CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT, PlanningError,
+    CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT, PlanningError, waypoint_limit_cap,
     _ensure_finite_json, _integer, _issue, _keys, _number, _optional_bool,
     _position, _validate_area, _version,
 )
@@ -114,7 +114,7 @@ def plan_panorama(request):
         raise PlanningError("invalid_split", "split must be an object.", "split")
     _keys(split, {"max_waypoints_per_flight"}, "split")
     waypoint_limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight",
-                              minimum=2, maximum=MAX_WAYPOINT_LIMIT)
+                              minimum=2, maximum=waypoint_limit_cap(profile))
 
     capture = request.get("capture")
     if not isinstance(capture, dict) or capture.get("mode") != "full_auto":

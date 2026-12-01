@@ -10,7 +10,7 @@ from shapely.ops import transform
 from .flight_accounting import WaypointStops, mission_statistics
 from .measurements import route_distance_m, survey_area_m2
 from .planning import (
-    ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT,
+    ENGINE_VERSION, MAX_ALTITUDE_M, waypoint_limit_cap,
     PlanningError, _balanced_boundaries_solver, _edge_distances, _ensure_finite_json,
     _flight_location, _flight_result, _integer, _issue, _keys, _locations,
     _number, _optional_bool, _position, _version,
@@ -242,7 +242,7 @@ def _prepare(request):
     requested = _integer(split.get("requested_flights", 1), "split.requested_flights", minimum=1)
     if requested > MAX_CORRIDOR_FLIGHTS:
         raise PlanningError("capacity_exceeded", "Corridor supports at most 40 flights.", "split.requested_flights")
-    limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight", minimum=2, maximum=MAX_WAYPOINT_LIMIT)
+    limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight", minimum=2, maximum=waypoint_limit_cap(profile))
     if not split["enabled"] and requested != 1:
         raise PlanningError("invalid_split", "Requested flights requires splitting.", "split.requested_flights")
     turn = request.get("turn_style", "curved")

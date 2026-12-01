@@ -35,7 +35,7 @@ from .flight_accounting import WaypointStops, mission_statistics, stop_seconds
 from .measurements import _WGS84, survey_area_m2
 from .planning import (
     CONTRACT_VERSION, DIRECTION_CONVENTION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_MARGIN_M,
-    MAX_ROUTE_WAYPOINTS, MAX_WAYPOINT_LIMIT, PlanningError, _balanced_boundaries,
+    MAX_ROUTE_WAYPOINTS, PlanningError, _balanced_boundaries, waypoint_limit_cap,
     _edge_distances, _ensure_finite_json, _flight_location, _flight_result, _integer, _issue, _keys,
     _locations, _number, _route_metadata, _validate_area, _version,
 )
@@ -130,7 +130,7 @@ def plan_oblique(request, *, engine_version=None):
     _keys(split, {"enabled", "requested_flights", "max_waypoints_per_flight"}, "split")
     requested_flights = _integer(split.get("requested_flights", 1), "split.requested_flights", minimum=1)
     waypoint_limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight",
-                              minimum=2, maximum=MAX_WAYPOINT_LIMIT)
+                              minimum=2, maximum=waypoint_limit_cap(profile))
     finish_action = request.get("finish_action", "return_to_home")
     if finish_action not in FINISH_ACTIONS:
         raise PlanningError("invalid_finish_action", "Finish action is not supported.", "finish_action")

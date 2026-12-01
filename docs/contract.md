@@ -97,7 +97,8 @@ corridor planning fail explicitly as unsupported. Unknown fields fail so
 misspelled planning input cannot be ignored.
 
 Compatibility limits are 500 metres altitude, 1,000 metres margin, 200
-waypoints per flight, and 7,961 generated route waypoints. Requests above
+waypoints per flight (2,000 for an enterprise profile, from engine 2.4.0), and
+7,961 generated route waypoints. Requests above
 engine capacity fail with `capacity_exceeded`; values are never clamped.
 
 Corridor planning and terrain following are outside the first phase.
@@ -353,7 +354,8 @@ versions 1 and 2. The request has:
   between neighbouring photos, in a row and between rows
 - optional `include_nadir`, default `true`, to end each panorama with a
   straight-down photo
-- optional `split: {"max_waypoints_per_flight": 2 to 200}`, default 200
+- optional `split: {"max_waypoints_per_flight": 2 to 200}` (to 2,000 for an
+  enterprise profile), default 200
 - optional `turn_style`, `curved` (default) or `straight`, echoed in the result
   for the consumer's waypoint path; the route is the same
 - terrain following fails as `unsupported_feature`
@@ -558,6 +560,10 @@ drones use the same rule until timed flights confirm it. It replaces the
 former allowance, which ignored speeding up and braking and ran up to 44 %
 short. Semi-auto results are unchanged; full-auto times, battery counts and
 splits change.
+
+An enterprise profile (`category: "enterprise"`) takes up to 2,000 waypoints
+per flight in `split.max_waypoints_per_flight` for every operation, as DJI
+Pilot 2 flies much longer waypoint missions than DJI Fly's 200.
 
 ## Ownership
 
