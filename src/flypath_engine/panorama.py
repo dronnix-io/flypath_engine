@@ -262,7 +262,7 @@ def plan_panorama(request, *, engine_version=None):
     first_row = rows[0]
     result = {
         "contract_version": CONTRACT_VERSION,
-        "engine_version": ENGINE_VERSION,
+        "engine_version": engine_version or ENGINE_VERSION,
         "profile_version": PROFILE_VERSION,
         "operation": "plan_panorama",
         "mapping_style": "panorama",

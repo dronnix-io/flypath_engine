@@ -249,7 +249,7 @@ def plan_2d(request, *, engine_version=None):
 
     result = {
         "contract_version": CONTRACT_VERSION,
-        "engine_version": ENGINE_VERSION,
+        "engine_version": engine_version or ENGINE_VERSION,
         "profile_version": PROFILE_VERSION,
         "drone_profile_id": profile_id,
         "drone_profile_name": profile_name,

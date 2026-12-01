@@ -128,6 +128,7 @@ def plan_orbit(request, *, engine_version=None):
         "centre": centre, "direction": direction, "start_bearing": start_bearing, "mode": mode,
         "speed": speed, "interval": interval, "finish_action": finish_action,
         "allowance": stop_allowance(speed, interval, replay_version(engine_version)),
+        "engine_version": engine_version,
         "waypoint_limit": waypoint_limit, "usable_seconds": usable_seconds,
         "profile_id": profile_id, "profile_name": profile_name,
         "split_enabled": split_enabled, "requested_flights": requested_flights,
@@ -248,7 +249,7 @@ def _flight_and_checks(points, actions, route_distance, recovery, photo_count, c
 def _result(common, orbit, waypoints, strips, flights, blocking, survey_area, capture):
     return {
         "contract_version": CONTRACT_VERSION,
-        "engine_version": ENGINE_VERSION,
+        "engine_version": common["engine_version"] or ENGINE_VERSION,
         "profile_version": PROFILE_VERSION,
         "operation": "plan_orbit",
         "mapping_style": "orbit",

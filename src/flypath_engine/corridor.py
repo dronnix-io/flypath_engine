@@ -171,7 +171,7 @@ def plan_corridor(request, *, engine_version=None):
         if flight["known_estimated_seconds"] > common["budget"]:
             blocking.append(_issue("splitting_required_battery_limit" if not common["split_enabled"] else "battery_time_exceeded", "Flight exceeds usable battery time."))
     result = {
-        "contract_version": 2, "engine_version": ENGINE_VERSION,
+        "contract_version": 2, "engine_version": engine_version or ENGINE_VERSION,
         "profile_version": PROFILE_VERSION, "drone_profile_id": common["profile_id"],
         "drone_profile_name": common["profile_name"], "operation": "plan_corridor",
         "mapping_style": "corridor", "turn_style": common["turn"], "finish_action": common["finish"],

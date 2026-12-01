@@ -227,7 +227,7 @@ def plan_oblique(request, *, engine_version=None):
 
     result = {
         "contract_version": CONTRACT_VERSION,
-        "engine_version": "1.4.0" if replay_140 else ENGINE_VERSION,
+        "engine_version": engine_version or ENGINE_VERSION,
         "profile_version": PROFILE_VERSION,
         "operation": "plan_oblique",
         "mapping_style": "oblique",
