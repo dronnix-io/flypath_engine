@@ -29,10 +29,11 @@ from shapely.geometry import Point
 
 from . import grid
 from .measurements import _WGS84, route_distance_m, survey_area_m2
-from .flight_accounting import WaypointStops, flight_record, mission_statistics, stop_seconds
+from .flight_accounting import flight_record, mission_statistics, stop_allowance, stop_seconds
 from .orbit import FINISH_ACTIONS, _recovery, _signed_degrees
 from .planning import (
-    CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT, PlanningError, waypoint_limit_cap,
+    CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT, PlanningError, replay_version,
+    waypoint_limit_cap,
     _ensure_finite_json, _integer, _issue, _keys, _number, _optional_bool,
     _position, _validate_area, _version,
 )
@@ -55,7 +56,7 @@ ROW_SETTLE_S = 2.0               # longer where the camera tilts to a new row
 
 
 @versioned
-def plan_panorama(request):
+def plan_panorama(request, *, engine_version=None):
     """Return one deterministic, JSON-compatible panorama planning result."""
     if not isinstance(request, dict):
         raise PlanningError("invalid_request", "Planning request must be an object.")
@@ -224,7 +225,7 @@ def plan_panorama(request):
                              minimum=0, exclusive=True) * 60
     common = {"speed": speed, "mode": "full_auto", "usable_seconds": usable_seconds}
     route = {"waypoints": waypoints, "actions": actions, "edges": edges, "interval": interval,
-             "allowance": WaypointStops(speed, interval),
+             "allowance": stop_allowance(speed, interval, replay_version(engine_version)),
              "finish_action": finish_action, "common": common}
 
     def flight(index, first, last):

@@ -269,19 +269,23 @@ The result uses the `plan_2d` shape with these differences:
   heading of a `full` pass, or `null` (face along the path) on the nadir and
   `fast` passes; pass boundaries carry the `pass_start` and `pass_end` roles,
   and strips carry `pass_index`
-- a flight never spans two passes. Without splitting, every pass is one
-  flight; with splitting, every pass is cut into the fewest balanced flights
-  that fit, and more are added to the passes with the longest flights until
-  there are at least `requested_flights`. A pass's first flight starts at its
-  `pass_start` waypoint; flights inside a pass share their seam, as in
-  `plan_2d`
-- every flight turns the camera to its pass pitch at its first waypoint;
-  full-auto adds the 3-second hover there and a photo at every waypoint
+- from engine 2.4.0 flights follow the battery and the waypoint limit alone,
+  as in `plan_2d`: without splitting the route is one flight; with splitting
+  it is cut into the fewest balanced flights that fit (at least
+  `requested_flights`), sharing their seams, and a flight may run on from one
+  pass into the next. Before 2.4.0 (and in replays of those results) a flight
+  never spans two passes: every pass is cut into its own flights, and a
+  pass's first flight starts at its `pass_start` waypoint
+- every flight turns the camera to its pass pitch at its first waypoint, and
+  again at the `pass_start` waypoint of each later pass it reaches;
+  full-auto adds a 3-second hover at each of those turns and a photo at
+  every waypoint
 - `capture.shot_spacing_m` reports the shortest pass spacing, and
   `survey_area_m2` the drawn area
 
-Without splitting, a pass above the waypoint limit or one battery returns
-`splitting_required_waypoint_limit` or `splitting_required_battery_limit`.
+Without splitting, a route (before 2.4.0, a pass) above the waypoint limit or
+one battery returns `splitting_required_waypoint_limit` or
+`splitting_required_battery_limit`.
 
 ## Engine v2.2.0
 
@@ -560,6 +564,12 @@ drones use the same rule until timed flights confirm it. It replaces the
 former allowance, which ignored speeding up and braking and ran up to 44 %
 short. Semi-auto results are unchanged; full-auto times, battery counts and
 splits change.
+
+Replays: `plan_2d`, `plan_corridor`, `plan_orbit`, `plan_panorama` and
+`plan_oblique` take an optional `engine_version` keyword. A saved result from
+an engine before 2.4.0 replays with that engine's rules (the flat 2.5 s per
+photo waypoint, and oblique flights per pass), so it still matches its saved
+result exactly.
 
 An enterprise profile (`category: "enterprise"`) takes up to 2,000 waypoints
 per flight in `split.max_waypoints_per_flight` for every operation, as DJI

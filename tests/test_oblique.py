@@ -120,15 +120,39 @@ def test_waypoints_carry_pass_heading_and_flights_tilt_the_camera():
         assert {row["pass_index"] for row in span} == {index}
         assert {row["heading_deg"] for row in span} == {survey_pass["heading_deg"]}
         assert "pass_start" in span[0]["roles"] and "pass_end" in span[-1]["roles"]
+    passes = result["oblique"]["passes"]
+    starts = {survey_pass["start_waypoint_index"]: survey_pass for survey_pass in passes}
     for flight in result["flights"]:
-        pass_index = rows[flight["route_start_waypoint_index"]]["pass_index"]
-        assert rows[flight["route_end_waypoint_index"]]["pass_index"] == pass_index
-        pitch = result["oblique"]["passes"][pass_index]["gimbal_pitch_deg"]
-        assert flight["actions"][0] == {"type": "rotate_camera", "waypoint_index": flight["route_start_waypoint_index"],
-                                        "pitch_deg": pitch}
+        start, end = flight["route_start_waypoint_index"], flight["route_end_waypoint_index"]
+        pitch = passes[rows[start]["pass_index"]]["gimbal_pitch_deg"]
+        assert flight["actions"][0] == {"type": "rotate_camera", "waypoint_index": start, "pitch_deg": pitch}
         assert flight["actions"][1]["type"] == "hover"
+        # A flight that runs on into the next pass turns the camera and hovers
+        # at that pass's first waypoint, before its photo.
+        for index in starts:
+            if start < index <= end:
+                at = [action for action in flight["actions"] if action["waypoint_index"] == index]
+                assert at == [{"type": "rotate_camera", "waypoint_index": index,
+                               "pitch_deg": starts[index]["gimbal_pitch_deg"]},
+                              {"type": "hover", "waypoint_index": index, "duration_s": 3.0},
+                              {"type": "take_photo", "waypoint_index": index}]
         photos = [action for action in flight["actions"] if action["type"] == "take_photo"]
         assert len(photos) == flight["waypoint_count"]
+
+
+def test_flights_follow_the_battery_not_the_passes():
+    """Engine 2.4.0: a short oblique mission flies its passes in as few
+    flights as the battery allows; a replay of 2.3.0 keeps a flight per pass."""
+    result = plan_oblique(_request(pattern="fast"))
+    passes = result["oblique"]["passes"]
+    assert len(result["flights"]) < len(passes)
+    usable = result["flights"][0]["usable_battery_seconds"]
+    assert all(flight["known_estimated_seconds"] <= usable for flight in result["flights"])
+    old = plan_oblique(_request(pattern="fast"), engine_version="2.3.0")
+    rows = old["route"]["waypoints"]
+    assert len(old["flights"]) >= len(passes)
+    assert all(rows[flight["route_start_waypoint_index"]]["pass_index"]
+               == rows[flight["route_end_waypoint_index"]]["pass_index"] for flight in old["flights"])
 
 
 def test_flights_follow_each_other_and_cover_the_route():
@@ -160,8 +184,8 @@ def test_requested_flights_beyond_passes_adds_flights():
 def test_unsplit_pass_over_the_waypoint_limit_needs_splitting():
     result = plan_oblique(_request(split={"enabled": False, "max_waypoints_per_flight": 30}))
     codes = [error["code"] for error in result["validation"]["errors"]]
-    assert codes == ["splitting_required_waypoint_limit"]
-    assert len(result["flights"]) == 5
+    assert "splitting_required_waypoint_limit" in codes
+    assert len(result["flights"]) == 1
 
 
 def test_semi_auto_uses_speed_and_interval_and_estimates_photos():
@@ -169,7 +193,9 @@ def test_semi_auto_uses_speed_and_interval_and_estimates_photos():
     assert result["capture"]["mode"] == "semi_auto"
     assert result["statistics"]["photo_count_kind"] == "estimate"
     for flight in result["flights"]:
-        assert [action["type"] for action in flight["actions"]] == ["rotate_camera"]
+        # The camera turns at the flight's start and at each later pass in it.
+        assert {action["type"] for action in flight["actions"]} == {"rotate_camera"}
+        assert flight["actions"][0]["waypoint_index"] == flight["route_start_waypoint_index"]
 
 
 def test_oblique_spacing_uses_the_slant_distance():

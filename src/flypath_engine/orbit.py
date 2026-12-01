@@ -16,10 +16,10 @@ without ``rings`` and without splitting keeps the v1.2.0 result shape.
 import itertools
 import math
 
-from .flight_accounting import WaypointStops, flight_record, mission_statistics, stop_seconds
+from .flight_accounting import flight_record, mission_statistics, stop_allowance, stop_seconds
 from .measurements import _WGS84, route_distance_m
 from .planning import (
-    CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, PlanningError, waypoint_limit_cap,
+    CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, PlanningError, replay_version, waypoint_limit_cap,
     _balanced_boundaries, _ensure_finite_json, _integer, _issue, _keys, _number,
     _position, _version,
 )
@@ -40,7 +40,7 @@ RING_FIELDS = ("radius_m", "altitude_m", "gimbal_pitch_deg")
 
 
 @versioned
-def plan_orbit(request):
+def plan_orbit(request, *, engine_version=None):
     """Return one deterministic, JSON-compatible orbit planning result."""
     if not isinstance(request, dict):
         raise PlanningError("invalid_request", "Planning request must be an object.")
@@ -127,7 +127,7 @@ def plan_orbit(request):
     common = {
         "centre": centre, "direction": direction, "start_bearing": start_bearing, "mode": mode,
         "speed": speed, "interval": interval, "finish_action": finish_action,
-        "allowance": WaypointStops(speed, interval),
+        "allowance": stop_allowance(speed, interval, replay_version(engine_version)),
         "waypoint_limit": waypoint_limit, "usable_seconds": usable_seconds,
         "profile_id": profile_id, "profile_name": profile_name,
         "split_enabled": split_enabled, "requested_flights": requested_flights,
@@ -278,7 +278,13 @@ def _single_ring_result(ring, common):
     points, last = ring["points"], len(ring["points"]) - 1
     full_auto = common["mode"] == "full_auto"
     recovery = _recovery(points[0], points[last], common["finish_action"])
-    capture_seconds = stop_seconds(common["allowance"], ring["edges"], 0, last) if full_auto else 0.0
+    allowance = common["allowance"]
+    if not full_auto:
+        capture_seconds = 0.0
+    elif isinstance(allowance, (int, float)):
+        capture_seconds = ring["photo_count"] * allowance     # engines before 2.4.0
+    else:
+        capture_seconds = stop_seconds(allowance, ring["edges"], 0, last)
     startup_seconds = STARTUP_WAIT_S if full_auto else 0.0
     flight, blocking = _flight_and_checks(
         points, _ring_actions(0, ring, full_auto), ring["route_distance"], recovery,

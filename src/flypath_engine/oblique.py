@@ -31,11 +31,12 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 from . import grid
-from .flight_accounting import WaypointStops, mission_statistics, stop_seconds
+from .flight_accounting import WaypointStops, legacy_engine, mission_statistics, stop_allowance, stop_seconds
 from .measurements import _WGS84, survey_area_m2
 from .planning import (
     CONTRACT_VERSION, DIRECTION_CONVENTION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_MARGIN_M,
-    MAX_ROUTE_WAYPOINTS, PlanningError, _balanced_boundaries, waypoint_limit_cap,
+    MAX_ROUTE_WAYPOINTS, PlanningError, _balanced_boundaries, _balanced_boundaries_solver,
+    waypoint_limit_cap,
     _edge_distances, _ensure_finite_json, _flight_location, _flight_result, _integer, _issue, _keys,
     _locations, _number, _route_metadata, _validate_area, _version,
 )
@@ -192,35 +193,20 @@ def plan_oblique(request, *, engine_version=None):
     edges = _edge_distances(points)
     usable_seconds = _number(aircraft.get("battery_safe_min"), "drone_profile.aircraft.battery_safe_min",
                              minimum=0, exclusive=True) * 60
-    photo_allowance = WaypointStops(speed, interval)
+    photo_allowance = stop_allowance(speed, interval, engine_version)
     budget = (speed, mode, photo_allowance, usable_seconds, finish_action, locations)
 
     blocking = []
-    per_pass = []
-    for survey_pass in passes:
-        boundaries = (_pass_boundaries(survey_pass, points, edges, waypoint_limit, budget)
-                      if split["enabled"] else [(survey_pass["start"], survey_pass["end"])])
-        if boundaries is None:
-            if not any(error["code"] == "flight_cannot_fit" for error in blocking):
-                blocking.append(_issue("flight_cannot_fit",
-                                       "No valid split fits the waypoint and usable battery-time limits."))
-            boundaries = [(survey_pass["start"], survey_pass["end"])]
-        per_pass.append(boundaries)
-    if split["enabled"] and not blocking:
-        per_pass = _add_requested_flights(per_pass, passes, points, edges, waypoint_limit, budget,
-                                          requested_flights)
-
-    flights, warnings = [], []
-    for boundaries, survey_pass in zip(per_pass, passes):
-        for start, end in boundaries:
-            index = len(flights)
-            flight = _flight_result(index, start, end, points, edges, speed, mode, interval, photo_allowance,
-                                    usable_seconds, finish_action, _flight_location(locations, index),
-                                    pitch_deg=survey_pass["pitch"])
-            flights.append(flight)
-            if not flight["estimates_complete"]:
-                warnings.append(_issue("travel_estimate_incomplete",
-                                       f"Flight {index + 1} is missing launch or recovery location travel."))
+    if not legacy_engine(engine_version):
+        flights = _flights_across_passes(passes, points, edges, split, waypoint_limit, requested_flights,
+                                         speed, mode, interval, usable_seconds, finish_action, locations,
+                                         blocking)
+    else:
+        flights = _flights_per_pass(passes, points, edges, split, waypoint_limit, requested_flights, budget,
+                                    speed, mode, interval, photo_allowance, usable_seconds, finish_action,
+                                    locations, blocking)
+    warnings = [_issue("travel_estimate_incomplete", f"Flight {flight['index'] + 1} is missing launch or recovery location travel.")
+                for flight in flights if not flight["estimates_complete"]]
     for flight in flights:
         number = flight["index"] + 1
         if flight["waypoint_count"] > waypoint_limit:
@@ -374,6 +360,93 @@ def _route(passes):
     for waypoint in waypoints:
         waypoint["roles"] = sorted(waypoint["roles"])
     return waypoints, strips, points
+
+
+# Engine 2.4.0: in full auto the drone hovers this long at a pass's first
+# waypoint inside a flight, while the camera turns to the new pass.
+PASS_START_HOVER_S = 3.0
+
+
+def _flights_across_passes(passes, points, edges, split, limit, requested, speed, mode, interval,
+                           usable, finish_action, locations, blocking):
+    """Engine 2.4.0 and later: flights follow the battery and the waypoint
+    limit alone, as in plan_2d. A flight may run on into the next pass; at
+    that pass's first waypoint the camera turns to its pitch (full auto also
+    hovers there)."""
+    starts = {survey_pass["start"]: survey_pass for survey_pass in passes}
+    pauses = {index: PASS_START_HOVER_S for index in starts if index} if mode == "full_auto" else {}
+    stops = WaypointStops(speed, interval, pauses)
+    n = len(points)
+    chosen = None
+    if split["enabled"]:
+        max_flights = max(1, n - 1)
+        if requested > max_flights:
+            raise PlanningError("too_many_requested_flights", "requested_flights exceeds the available route edges.",
+                                "split.requested_flights")
+        minimum = max(requested, math.ceil((n - 1) / (limit - 1)) if n > 1 else 1)
+        solve = _balanced_boundaries_solver(points, edges, limit, speed, mode, stops, usable, finish_action,
+                                            locations)
+        for count in range(minimum, max_flights + 1):
+            chosen = solve(count)
+            if chosen:
+                break
+        if not chosen:
+            blocking.append(_issue("flight_cannot_fit",
+                                   "No valid split fits the waypoint and usable battery-time limits."))
+    if not chosen:
+        chosen = [(0, n - 1)]
+
+    def pass_at(index):
+        return max((survey_pass for survey_pass in passes if survey_pass["start"] <= index),
+                   key=lambda survey_pass: survey_pass["start"])
+
+    flights = []
+    for index, (start, end) in enumerate(chosen):
+        flight = _flight_result(index, start, end, points, edges, speed, mode, interval, stops, usable,
+                                finish_action, _flight_location(locations, index), pitch_deg=pass_at(start)["pitch"])
+        def turn(at):
+            return {"type": "rotate_camera", "waypoint_index": at, "pitch_deg": starts[at]["pitch"]}
+
+        if mode == "full_auto":
+            actions = []
+            for action in flight["actions"]:
+                at = action["waypoint_index"]
+                if action["type"] == "take_photo" and at > start and at in starts:
+                    actions += [turn(at), {"type": "hover", "waypoint_index": at, "duration_s": PASS_START_HOVER_S}]
+                actions.append(action)
+        else:
+            actions = flight["actions"] + [turn(at) for at in sorted(starts) if start < at <= end]
+        flight["actions"] = actions
+        flights.append(flight)
+    return flights
+
+
+def _flights_per_pass(passes, points, edges, split, waypoint_limit, requested_flights, budget, speed, mode,
+                      interval, photo_allowance, usable_seconds, finish_action, locations, blocking):
+    """Engines before 2.4.0: a flight never spans two passes (replays only)."""
+    per_pass = []
+    for survey_pass in passes:
+        boundaries = (_pass_boundaries(survey_pass, points, edges, waypoint_limit, budget)
+                      if split["enabled"] else [(survey_pass["start"], survey_pass["end"])])
+        if boundaries is None:
+            if not any(error["code"] == "flight_cannot_fit" for error in blocking):
+                blocking.append(_issue("flight_cannot_fit",
+                                       "No valid split fits the waypoint and usable battery-time limits."))
+            boundaries = [(survey_pass["start"], survey_pass["end"])]
+        per_pass.append(boundaries)
+    if split["enabled"] and not blocking:
+        per_pass = _add_requested_flights(per_pass, passes, points, edges, waypoint_limit, budget,
+                                          requested_flights)
+
+    flights = []
+    for boundaries, survey_pass in zip(per_pass, passes):
+        for start, end in boundaries:
+            index = len(flights)
+            flight = _flight_result(index, start, end, points, edges, speed, mode, interval, photo_allowance,
+                                    usable_seconds, finish_action, _flight_location(locations, index),
+                                    pitch_deg=survey_pass["pitch"])
+            flights.append(flight)
+    return flights
 
 
 def _pass_boundaries(survey_pass, points, edges, limit, budget, count=None):

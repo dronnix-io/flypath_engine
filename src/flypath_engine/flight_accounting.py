@@ -28,11 +28,14 @@ def waypoint_leg_seconds(distance_m, speed_m_s):
 class WaypointStops:
     """Stop time of a full-auto route: what each leg adds to its
     distance / speed. A leg never takes less than the camera's shot interval,
-    as the next photo waits for the camera."""
+    as the next photo waits for the camera. `pauses` adds seconds at given
+    route point indices (an oblique pass start's hover); it is only used with
+    the whole route's edges."""
 
-    def __init__(self, speed_m_s, interval_s=0.0):
+    def __init__(self, speed_m_s, interval_s=0.0, pauses=None):
         self.speed = float(speed_m_s)
         self.interval = float(interval_s)
+        self.pauses = dict(pauses or {})
 
     def leg(self, distance_m):
         seconds = max(waypoint_leg_seconds(distance_m, self.speed), self.interval)
@@ -42,15 +45,48 @@ class WaypointStops:
         """Running totals by route point: prefix[end] - prefix[start] is the
         stop time of the waypoints start to end."""
         totals = [0.0]
-        for distance in edges:
-            totals.append(totals[-1] + self.leg(distance))
+        for index, distance in enumerate(edges):
+            pause = self.pauses.get(index + 1)
+            totals.append(totals[-1] + self.leg(distance) + pause if pause
+                          else totals[-1] + self.leg(distance))
         return totals
+
+
+# Engines before 2.4.0 allowed a flat 2.5 s (or the camera interval, if
+# longer) per photo waypoint. Their saved results replay with that rule.
+LEGACY_STOP_S = 2.5
+REPLAY_ENGINE_VERSIONS = ("0.4.0", "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.4.1",
+                          "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0")
+
+
+def legacy_engine(engine_version):
+    """True when replaying a result saved by an engine before 2.4.0."""
+    return engine_version is not None and engine_version != "2.4.0"
+
+
+def stop_allowance(speed, interval, engine_version=None):
+    """Full-auto stop time: the per-leg rule (WaypointStops), or for a replay
+    of an engine before 2.4.0 its flat allowance per photo waypoint."""
+    if legacy_engine(engine_version):
+        return max(LEGACY_STOP_S, interval)
+    return WaypointStops(speed, interval)
 
 
 def stop_seconds(stops, edges, start, end):
     """Stop time of route points start to end (edges[i] joins points i and
-    i + 1)."""
-    return math.fsum(stops.leg(distance) for distance in edges[start:end])
+    i + 1): a flat allowance per photo waypoint, or the per-leg rule."""
+    if isinstance(stops, (int, float)):
+        return (end - start + 1) * stops
+    seconds = math.fsum(stops.leg(distance) for distance in edges[start:end])
+    if stops.pauses:
+        seconds += math.fsum(pause for index, pause in stops.pauses.items() if start < index <= end)
+    return seconds
+
+
+def stop_table(stops, edges):
+    """Running per-leg stop totals by route point, or None for a flat
+    allowance."""
+    return None if isinstance(stops, (int, float)) else stops.prefix(edges)
 
 
 def flight_record(index, start, end, actions, route_distance, outbound, recovery,
