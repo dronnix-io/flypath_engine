@@ -19,7 +19,7 @@ def test_shared_location_costs_are_computed_once():
     locations = ("shared", location)
     with patch.object(planning, "_distance", wraps=planning._distance) as distance:
         boundaries = planning._balanced_boundaries(
-            points, [10.0] * 4, 3, 4, 5.0, "semi_auto", 2.5,
+            points, [10.0] * 4, 3, 4, 5.0, "semi_auto", planning.WaypointStops(5.0),
             1_000.0, "return_to_home", locations,
         )
     assert boundaries is not None
@@ -30,7 +30,7 @@ def test_shared_location_costs_are_computed_once():
 def test_equal_cost_partitions_keep_the_first_tie():
     points = [{} for _ in range(6)]
     boundaries = planning._balanced_boundaries(
-        points, [1.0] * 5, 2, 4, 1.0, "semi_auto", 2.5,
+        points, [1.0] * 5, 2, 4, 1.0, "semi_auto", planning.WaypointStops(1.0),
         1_000.0, "hover", None,
     )
     assert boundaries == [(0, 2), (2, 5)]
@@ -50,10 +50,10 @@ def test_lazy_solver_matches_existing_balanced_partitions(mode, finish_action,
     locations = (("shared", location) if location_kind == "shared" else
                  ("per_flight", [location] * 5) if location_kind == "per_flight" else None)
     solve = planning._balanced_boundaries_solver(
-        points, edges, 4, 5.0, mode, 2.5, budget, finish_action, locations)
+        points, edges, 4, 5.0, mode, planning.WaypointStops(5.0), budget, finish_action, locations)
     for count in (3, 1, 5, 2, 4):
         expected = planning._balanced_boundaries(
-            points, edges, count, 4, 5.0, mode, 2.5,
+            points, edges, count, 4, 5.0, mode, planning.WaypointStops(5.0),
             budget, finish_action, locations)
         assert solve(count) == expected
 
@@ -69,7 +69,8 @@ def test_lazy_solver_matches_reference_on_varied_small_routes():
         limit = rng.randrange(2, min(7, size + 1))
         speed = rng.uniform(1, 10)
         mode = rng.choice(("semi_auto", "full_auto"))
-        allowance = rng.uniform(1, 5)
+        rng.uniform(1, 5)   # keeps the seeded routes of the old fixed allowance
+        allowance = planning.WaypointStops(speed)
         budget = rng.uniform(3, 80)
         finish = rng.choice(("hover", "return_to_home", "return_to_first_waypoint"))
         location = {"launch": points[0], "home": points[-1]}

@@ -284,7 +284,7 @@ def test_antimeridian_terrain_samples_follow_short_legs():
 def test_fingerprint():
     cases = {
         "semi": "c8ea2b534d4d281e5f735ecf7176b84af1c16bd7837d9de3e6302c8ed73153e2",
-        "full": "65fd1640ec5c3a33296084287a519009a48517dbd5c7f9e3365f2fe8f1b4c350",
+        "full": "909b05cb0d84efef4c6bf5f994b44120edf6cec5010312237e626f306e23a920",
         "break_reverse": "e75757de551c2de28005b7d2051748d9ad889791c73ab27e1e98bd25d4b9f9cf",
         "terrain": "b24038153cee41ca64b602195a49ecb23facd1c65479c8de697acfcdc1940daf",
     }

@@ -29,7 +29,7 @@ from shapely.geometry import Point
 
 from . import grid
 from .measurements import _WGS84, route_distance_m, survey_area_m2
-from .flight_accounting import flight_record, mission_statistics, stop_allowance, stop_seconds
+from .flight_accounting import WaypointStops, flight_record, mission_statistics, stop_seconds
 from .orbit import FINISH_ACTIONS, _recovery, _signed_degrees
 from .planning import (
     CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT, PlanningError,
@@ -224,7 +224,7 @@ def plan_panorama(request):
                              minimum=0, exclusive=True) * 60
     common = {"speed": speed, "mode": "full_auto", "usable_seconds": usable_seconds}
     route = {"waypoints": waypoints, "actions": actions, "edges": edges, "interval": interval,
-             "allowance": stop_allowance(profile, speed, interval),
+             "allowance": WaypointStops(speed, interval),
              "finish_action": finish_action, "common": common}
 
     def flight(index, first, last):

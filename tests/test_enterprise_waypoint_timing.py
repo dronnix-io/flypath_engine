@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from flypath_engine import plan_2d  # noqa: E402
-from flypath_engine.enterprise.timing import WaypointStops, waypoint_leg_seconds  # noqa: E402
+from flypath_engine.flight_accounting import WaypointStops, waypoint_leg_seconds  # noqa: E402
 from flypath_engine.planning import _edge_distances  # noqa: E402
 
 ROUTES = json.loads((ROOT / "tests/fixtures/pilot2_waypoint_durations.json").read_text())["routes"]

@@ -2,29 +2,55 @@
 
 import math
 
+# Full-auto missions stop at every photo waypoint. Fitted to the duration DJI
+# Pilot 2 stores with waypoint missions on an RC Plus 2 (Matrice 4E, three of
+# its own and a FlyPath 2D mission, 5 to 21 m/s; within 1 %, and 1.7 % for one
+# made by the 2025 Pilot 2): each leg speeds up and brakes at 3.8 m/s2, and
+# each stop adds 1.7 s. Hovers count at their length; photos add nothing more.
+# Consumer drones (DJI Fly) use the same rule: DJI Fly stores no estimate to fit
+# against, and it is far closer than the former 2.5 s a photo.
+WAYPOINT_ACCELERATION_M_S2 = 3.8
+WAYPOINT_STOP_S = 1.7
 
-def stop_allowance(profile, speed, interval):
-    """Full-auto time spent stopping at the photo waypoints. A consumer drone
-    gets a fixed allowance per photo waypoint (2.5 s, or the camera interval
-    if longer); an enterprise drone gets DJI Pilot 2's per-leg rule."""
-    if profile.get("category") == "enterprise":
-        from .enterprise.timing import WaypointStops
-        return WaypointStops(speed)
-    return max(2.5, interval)
+
+def waypoint_leg_seconds(distance_m, speed_m_s):
+    """Seconds one leg of a stop-at-every-waypoint mission takes, stop
+    included. A leg too short to reach the set speed is flown speeding up
+    then braking."""
+    accel = WAYPOINT_ACCELERATION_M_S2
+    if distance_m >= speed_m_s * speed_m_s / accel:
+        moving = distance_m / speed_m_s + speed_m_s / accel
+    else:
+        moving = 2 * math.sqrt(max(0.0, distance_m) / accel)
+    return moving + WAYPOINT_STOP_S
 
 
-def stop_seconds(allowance, edges, start, end):
+class WaypointStops:
+    """Stop time of a full-auto route: what each leg adds to its
+    distance / speed. A leg never takes less than the camera's shot interval,
+    as the next photo waits for the camera."""
+
+    def __init__(self, speed_m_s, interval_s=0.0):
+        self.speed = float(speed_m_s)
+        self.interval = float(interval_s)
+
+    def leg(self, distance_m):
+        seconds = max(waypoint_leg_seconds(distance_m, self.speed), self.interval)
+        return seconds - distance_m / self.speed
+
+    def prefix(self, edges):
+        """Running totals by route point: prefix[end] - prefix[start] is the
+        stop time of the waypoints start to end."""
+        totals = [0.0]
+        for distance in edges:
+            totals.append(totals[-1] + self.leg(distance))
+        return totals
+
+
+def stop_seconds(stops, edges, start, end):
     """Stop time of route points start to end (edges[i] joins points i and
-    i + 1) under a stop_allowance."""
-    if isinstance(allowance, (int, float)):
-        return (end - start + 1) * allowance
-    return math.fsum(allowance.leg(distance) for distance in edges[start:end])
-
-
-def stop_table(allowance, edges):
-    """Running stop totals for a per-leg allowance (see stop_seconds), or None
-    for a fixed one."""
-    return None if isinstance(allowance, (int, float)) else allowance.prefix(edges)
+    i + 1)."""
+    return math.fsum(stops.leg(distance) for distance in edges[start:end])
 
 
 def flight_record(index, start, end, actions, route_distance, outbound, recovery,

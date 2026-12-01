@@ -7,7 +7,7 @@ from pyproj import CRS
 from shapely.geometry import LineString
 from shapely.ops import transform
 
-from .flight_accounting import mission_statistics, stop_allowance
+from .flight_accounting import WaypointStops, mission_statistics
 from .measurements import route_distance_m, survey_area_m2
 from .planning import (
     ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT,
@@ -275,7 +275,7 @@ def _prepare(request):
     return {"line": line, "breaks": breaks, "width": width, "altitude": altitude, "speed": speed,
             "spacing": max(footprint * (1 - overlap), .5), "footprint": footprint,
             "mode": capture["mode"], "interval": interval, "shot_spacing": shot_spacing,
-            "allowance": stop_allowance(profile, speed, interval), "limit": limit, "requested": requested,
+            "allowance": WaypointStops(speed, interval), "limit": limit, "requested": requested,
             "split_enabled": split["enabled"], "reverse": _optional_bool(request.get("reverse_route", False), "reverse_route"),
             "turn": turn, "finish": finish, "locations": locations,
             "budget": aircraft["battery_safe_min"] * 60, "terrain": terrain,

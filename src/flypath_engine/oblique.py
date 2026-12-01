@@ -31,7 +31,7 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 from . import grid
-from .flight_accounting import mission_statistics, stop_allowance, stop_seconds
+from .flight_accounting import WaypointStops, mission_statistics, stop_seconds
 from .measurements import _WGS84, survey_area_m2
 from .planning import (
     CONTRACT_VERSION, DIRECTION_CONVENTION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_MARGIN_M,
@@ -192,7 +192,7 @@ def plan_oblique(request, *, engine_version=None):
     edges = _edge_distances(points)
     usable_seconds = _number(aircraft.get("battery_safe_min"), "drone_profile.aircraft.battery_safe_min",
                              minimum=0, exclusive=True) * 60
-    photo_allowance = stop_allowance(profile, speed, interval)
+    photo_allowance = WaypointStops(speed, interval)
     budget = (speed, mode, photo_allowance, usable_seconds, finish_action, locations)
 
     blocking = []

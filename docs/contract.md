@@ -406,9 +406,10 @@ flies small laps, facing outward, with one photo per heading:
 
 Engine release `v2.4.0` adds enterprise drone profiles, with selectable
 sensors for multi-sensor drones: DJI Matrice 4E, 4T, 4D and 4TD, DJI Mavic 3E,
-3T and 3 Multispectral, DJI Matrice 3D and 3TD, and DJI Matrice 30 and 30T. Consumer planning and
-`profile_version` are unchanged; contract 2 results from v2.0.0 through v2.3.0
-replay as before. The Matrice 4E and 4D camera values are calibrated to DJI
+3T and 3 Multispectral, DJI Matrice 3D and 3TD, and DJI Matrice 30 and 30T. `profile_version` is
+unchanged; contract 2 semi-auto results from v2.0.0 through v2.3.0 replay as
+before, while full-auto times follow the new stop rule (see Full-auto flight
+time below). The Matrice 4E and 4D camera values are calibrated to DJI
 Pilot 2's own routes (GSD 2.69 cm/px at 100 m).
 
 ### Enterprise System area routes (`plan_enterprise_area`)
@@ -539,18 +540,24 @@ Each waypoint row adds `speed_m_s` and `oblique_views` (the views from it to
 the next waypoint: `view`, `pitch_deg`, `yaw_deg`, `stay_s`, or null). The
 `dji_route` block adds `gimbal_pitch_deg`.
 
-### Enterprise Waypoint (full-auto) flight time
+### Full-auto flight time (all drones)
 
-An enterprise drone flies a full-auto plan (`plan_2d`, `plan_oblique`,
-`plan_corridor`, `plan_orbit`, `plan_panorama`) as a DJI Pilot 2 waypoint
-mission that stops at every waypoint. For a profile with `category:
-"enterprise"`, `capture_allowance_seconds` is Pilot 2's stop time instead of
-2.5 s (or the camera interval) per photo waypoint: each leg of length d at
-speed v takes d / v + v / 3.8 s, or 2 x sqrt(d / 3.8) s when it is too short to
-reach v, plus 1.7 s for the stop; the allowance is what that adds to d / v.
-Hovers count as before. Measured from waypoint missions Pilot 2 timed on an RC
-Plus 2 (5 to 21 m/s, within 2 %). Splitting uses the same time. Consumer
-profiles are unchanged.
+Full auto stops at every photo waypoint. From engine 2.4.0 every full-auto
+plan (`plan_2d`, `plan_oblique`, `plan_corridor`, `plan_orbit`,
+`plan_panorama`) and `statistics.mission_statistics` time it per leg instead
+of adding 2.5 s (or the camera interval) per photo waypoint: a leg of length d
+at speed v takes d / v + v / 3.8 s, or 2 x sqrt(d / 3.8) s when it is too short
+to reach v, plus 1.7 s for the stop, and never less than the camera's shot
+interval. `capture_allowance_seconds` is what that adds to d / v; hovers count
+as before, and splitting uses the same time. `mission_statistics` takes the
+legs as equal (route distance / (photos - 1)).
+
+The rule was measured on DJI Pilot 2's own estimates for Matrice 4E waypoint
+missions (5 to 21 m/s, within 2 %). DJI Fly stores no estimate, so consumer
+drones use the same rule until timed flights confirm it. It replaces the
+former allowance, which ignored speeding up and braking and ran up to 44 %
+short. Semi-auto results are unchanged; full-auto times, battery counts and
+splits change.
 
 ## Ownership
 
