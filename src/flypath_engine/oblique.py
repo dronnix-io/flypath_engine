@@ -19,9 +19,10 @@ patterns are offered:
 Line and photo spacing use the slant distance to the ground at the photo
 centre, which keeps the overlap at least as high as requested.
 
-From engine 2.4.0 a flight carries whole passes, as many in a row as one
-battery and the waypoint limit allow; a pass too long for one flight is cut
-into its own flights (before 2.4.0 every pass flew as its own flights).
+Every pass flies as its own flights. From engine 2.4.0, split.combine_passes
+lets a flight carry whole passes instead, as many in a row as one battery and
+the waypoint limit allow; a pass too long for one flight is still cut into its
+own flights.
 Results reuse the plan_2d shape and add the pass, heading, and camera pitch of
 each waypoint.
 """
@@ -130,8 +131,14 @@ def plan_oblique(request, *, engine_version=None):
     split = request.get("split")
     if not isinstance(split, dict) or type(split.get("enabled")) is not bool:
         raise PlanningError("invalid_split", "split.enabled must be a boolean.", "split.enabled")
-    _keys(split, {"enabled", "requested_flights", "max_waypoints_per_flight"}, "split")
+    _keys(split, {"enabled", "requested_flights", "max_waypoints_per_flight", "combine_passes"}, "split")
     requested_flights = _integer(split.get("requested_flights", 1), "split.requested_flights", minimum=1)
+    combine_passes = split.get("combine_passes", False)
+    if type(combine_passes) is not bool:
+        raise PlanningError("invalid_split", "split.combine_passes must be a boolean.", "split.combine_passes")
+    if combine_passes and legacy_engine(engine_version):
+        raise PlanningError("unsupported_feature", "Engines before 2.4.0 fly every pass on its own.",
+                            "split.combine_passes")
     waypoint_limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight",
                               minimum=2, maximum=waypoint_limit_cap(profile))
     finish_action = request.get("finish_action", "return_to_home")
@@ -200,7 +207,7 @@ def plan_oblique(request, *, engine_version=None):
 
     blocking = []
     flights = None
-    if not legacy_engine(engine_version):
+    if combine_passes:
         flights = _flights_across_passes(passes, points, edges, split, waypoint_limit, requested_flights,
                                          speed, mode, interval, usable_seconds, finish_action, locations,
                                          blocking, budget)
@@ -372,7 +379,7 @@ PASS_START_HOVER_S = 3.0
 
 def _flights_across_passes(passes, points, edges, split, limit, requested, speed, mode, interval,
                            usable, finish_action, locations, blocking, budget):
-    """Engine 2.4.0 and later: a flight carries whole passes, as many in a
+    """split.combine_passes (engine 2.4.0): a flight carries whole passes, as many in a
     row as one battery and the waypoint limit allow; at each later pass's
     first waypoint the camera turns to its pitch (full auto also hovers
     there). A pass too long for one flight is cut into its own flights, as

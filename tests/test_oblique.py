@@ -112,8 +112,8 @@ def test_each_oblique_pass_moves_against_its_look_by_the_offset():
     assert GEOD.inv(area_lon, area_lat, nadir_lon, nadir_lat)[2] < 15
 
 
-def test_waypoints_carry_pass_heading_and_flights_tilt_the_camera():
-    result = plan_oblique(_request())
+def test_waypoints_carry_pass_heading_and_flights_tilt_the_camera(result=None):
+    result = result or plan_oblique(_request())
     rows = result["route"]["waypoints"]
     for index, survey_pass in enumerate(result["oblique"]["passes"]):
         span = rows[survey_pass["start_waypoint_index"]:survey_pass["end_waypoint_index"] + 1]
@@ -140,10 +140,14 @@ def test_waypoints_carry_pass_heading_and_flights_tilt_the_camera():
         assert len(photos) == flight["waypoint_count"]
 
 
+COMBINED = {"enabled": True, "requested_flights": 1, "max_waypoints_per_flight": 200, "combine_passes": True}
+
+
 def test_flights_carry_whole_passes_while_the_battery_lasts():
-    """Engine 2.4.0: a flight carries whole passes, as many in a row as one
-    battery allows; a replay of 2.3.0 keeps a flight per pass."""
-    result = plan_oblique(_request(pattern="fast"))
+    """split.combine_passes (engine 2.4.0): a flight carries whole passes, as
+    many in a row as one battery allows. Without it every pass flies on its
+    own, as before 2.4.0."""
+    result = plan_oblique(_request(pattern="fast", split=COMBINED))
     passes = result["oblique"]["passes"]
     rows = result["route"]["waypoints"]
     assert len(result["flights"]) < len(passes)
@@ -152,18 +156,27 @@ def test_flights_carry_whole_passes_while_the_battery_lasts():
         assert flight["known_estimated_seconds"] <= usable
         assert "pass_start" in rows[flight["route_start_waypoint_index"]]["roles"]
         assert "pass_end" in rows[flight["route_end_waypoint_index"]]["roles"]
+    # Inside a flight, each later pass starts with a camera turn and a hover.
+    test_waypoints_carry_pass_heading_and_flights_tilt_the_camera(result)
     # A pass too long for one battery is still cut into its own flights.
-    long = plan_oblique(_request(pattern="fast", altitude_m=30))
+    long = plan_oblique(_request(pattern="fast", altitude_m=30, split=COMBINED))
     rows = long["route"]["waypoints"]
     assert any(rows[flight["route_start_waypoint_index"]]["pass_index"]
                == rows[flight["route_end_waypoint_index"]]["pass_index"]
                and "pass_start" not in rows[flight["route_start_waypoint_index"]]["roles"]
                for flight in long["flights"])
-    old = plan_oblique(_request(pattern="fast"), engine_version="2.3.0")
-    rows = old["route"]["waypoints"]
-    assert len(old["flights"]) >= len(passes)
-    assert all(rows[flight["route_start_waypoint_index"]]["pass_index"]
-               == rows[flight["route_end_waypoint_index"]]["pass_index"] for flight in old["flights"])
+    for each_pass in (plan_oblique(_request(pattern="fast")),
+                      plan_oblique(_request(pattern="fast"), engine_version="2.3.0")):
+        rows = each_pass["route"]["waypoints"]
+        assert len(each_pass["flights"]) >= len(passes)
+        assert all(rows[flight["route_start_waypoint_index"]]["pass_index"]
+                   == rows[flight["route_end_waypoint_index"]]["pass_index"] for flight in each_pass["flights"])
+    with pytest.raises(PlanningError) as error:
+        plan_oblique(_request(pattern="fast", split=COMBINED), engine_version="2.3.0")
+    assert error.value.code == "unsupported_feature"
+    with pytest.raises(PlanningError) as error:
+        plan_oblique(_request(split=dict(COMBINED, combine_passes=1)))
+    assert error.value.code == "invalid_split"
 
 
 def test_flights_follow_each_other_and_cover_the_route():

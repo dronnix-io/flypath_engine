@@ -269,14 +269,14 @@ The result uses the `plan_2d` shape with these differences:
   heading of a `full` pass, or `null` (face along the path) on the nadir and
   `fast` passes; pass boundaries carry the `pass_start` and `pass_end` roles,
   and strips carry `pass_index`
-- from engine 2.4.0 a flight carries whole passes: as many passes in a row
-  as one battery and the waypoint limit allow. A pass too long for one
-  flight is cut into its own flights as before (with splitting; without it,
-  it stays one flight and returns the splitting errors). When that gives
-  fewer flights than `requested_flights`, the passes are split as before
-  2.4.0. Before 2.4.0 (and in replays of those results) a flight never spans
-  two passes: every pass is cut into its own flights. A pass's first flight
-  starts at its `pass_start` waypoint
+- by default a flight never spans two passes: every pass is cut into its own
+  flights. From engine 2.4.0 the optional `split.combine_passes: true`
+  (default false) lets a flight carry whole passes instead: as many passes in
+  a row as one battery and the waypoint limit allow. A pass too long for one
+  flight is then cut into its own flights as before (with splitting; without
+  it, it stays one flight and returns the splitting errors). When that gives
+  fewer flights than `requested_flights`, the passes are split one by one.
+  A pass's first flight starts at its `pass_start` waypoint
 - every flight turns the camera to its pass pitch at its first waypoint, and
   again at the `pass_start` waypoint of each later pass it reaches;
   full-auto adds a 3-second hover at each of those turns and a photo at
