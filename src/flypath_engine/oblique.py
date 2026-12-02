@@ -19,9 +19,11 @@ patterns are offered:
 Line and photo spacing use the slant distance to the ground at the photo
 centre, which keeps the overlap at least as high as requested.
 
-Every pass flies as its own flights; a flight never spans two passes. Results
-reuse the plan_2d shape and add the pass, heading, and camera pitch of each
-waypoint.
+From engine 2.4.0 a flight carries whole passes, as many in a row as one
+battery and the waypoint limit allow; a pass too long for one flight is cut
+into its own flights (before 2.4.0 every pass flew as its own flights).
+Results reuse the plan_2d shape and add the pass, heading, and camera pitch of
+each waypoint.
 """
 
 import math
