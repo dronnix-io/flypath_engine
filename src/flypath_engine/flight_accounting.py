@@ -11,11 +11,6 @@ import math
 # against, and it is far closer than the former 2.5 s a photo.
 WAYPOINT_ACCELERATION_M_S2 = 3.8
 WAYPOINT_STOP_S = 1.7
-# A waypoint whose set heading differs from the one before it costs a turn:
-# the drone yaws from rest to rest at 130 deg/s2 (fitted to Pilot 2's times
-# for a 3-ring orbit, 8 deg a waypoint, and a panorama, 47 deg; both within
-# 1 s). Routes that follow the wayline turn for free.
-WAYPOINT_YAW_ACCELERATION_DEG_S2 = 130.0
 
 
 def waypoint_leg_seconds(distance_m, speed_m_s):
@@ -30,28 +25,17 @@ def waypoint_leg_seconds(distance_m, speed_m_s):
     return moving + WAYPOINT_STOP_S
 
 
-def heading_turn_seconds(from_deg, to_deg):
-    """Seconds a full-auto stop adds to turn from one set heading to the next."""
-    turn = abs((to_deg - from_deg + 180.0) % 360.0 - 180.0)
-    return 2 * math.sqrt(turn / WAYPOINT_YAW_ACCELERATION_DEG_S2)
-
-
 class WaypointStops:
     """Stop time of a full-auto route: what each leg adds to its
     distance / speed. A leg never takes less than the camera's shot interval,
     as the next photo waits for the camera. `pauses` adds seconds at given
-    route point indices (an oblique pass start's hover, a heading turn); it is
-    only used with the whole route's edges, or with from_index's."""
+    route point indices (an oblique pass start's hover); it is only used with
+    the whole route's edges."""
 
     def __init__(self, speed_m_s, interval_s=0.0, pauses=None):
         self.speed = float(speed_m_s)
         self.interval = float(interval_s)
         self.pauses = dict(pauses or {})
-
-    def from_index(self, start):
-        """The same stops for the route from point `start` on (its edges[start:])."""
-        return WaypointStops(self.speed, self.interval,
-                             {index - start: seconds for index, seconds in self.pauses.items() if index > start})
 
     def leg(self, distance_m):
         seconds = max(waypoint_leg_seconds(distance_m, self.speed), self.interval)
@@ -86,22 +70,6 @@ def stop_allowance(speed, interval, engine_version=None):
     if legacy_engine(engine_version):
         return max(LEGACY_STOP_S, interval)
     return WaypointStops(speed, interval)
-
-
-def with_heading_turns(stops, headings):
-    """Full-auto stops plus a heading turn at each waypoint whose heading
-    (degrees, None for none set) differs from the one before. A flat
-    allowance (engines before 2.4.0) stays as it was."""
-    if isinstance(stops, (int, float)):
-        return stops
-    pauses = dict(stops.pauses)
-    for index in range(1, len(headings)):
-        if headings[index - 1] is None or headings[index] is None:
-            continue
-        seconds = heading_turn_seconds(headings[index - 1], headings[index])
-        if seconds:
-            pauses[index] = pauses.get(index, 0.0) + seconds
-    return WaypointStops(stops.speed, stops.interval, pauses)
 
 
 def stop_seconds(stops, edges, start, end):

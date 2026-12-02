@@ -558,13 +558,6 @@ interval. `capture_allowance_seconds` is what that adds to d / v; hovers count
 as before, and splitting uses the same time. `mission_statistics` takes the
 legs as equal (route distance / (photos - 1)).
 
-A waypoint whose set heading differs from the one before also costs a turn
-of 2 x sqrt(a / 130) s for a turn of a degrees (the short way round): every
-orbit and panorama waypoint, and a later oblique pass start inside a flight
-(added to its 3-second hover). Routes that follow the wayline (2D, corridor,
-the nadir oblique pass) turn for free. Fitted to Pilot 2's times for a
-3-ring orbit and a panorama, both within 1 s.
-
 The rule was measured on DJI Pilot 2's own estimates for Matrice 4E waypoint
 missions (5 to 21 m/s, within 2 %). DJI Fly stores no estimate, so consumer
 drones use the same rule until timed flights confirm it. It replaces the
