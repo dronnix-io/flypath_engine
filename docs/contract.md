@@ -554,12 +554,14 @@ plan (`plan_2d`, `plan_oblique`, `plan_corridor`, `plan_orbit`,
 of adding 2.5 s (or the camera interval) per photo waypoint: a leg of length d
 at speed v takes d / v + v / 3.8 s, or 2 x sqrt(d / 3.8) s when it is too short
 to reach v, plus 1.7 s for the stop, and never less than the camera's shot
-interval. `capture_allowance_seconds` is what that adds to d / v; hovers count
-as before, and splitting uses the same time. `mission_statistics` takes the
-legs as equal (route distance / (photos - 1)).
+interval, nor than 5.85 s together with the point's hover (orbit ring starts,
+panorama points, oblique pass starts). `capture_allowance_seconds` is what that
+adds to d / v; hovers count as before, and splitting uses the same time.
+`mission_statistics` takes the legs as equal (route distance / (photos - 1)).
 
 The rule was measured on DJI Pilot 2's own estimates for Matrice 4E waypoint
-missions (5 to 21 m/s, within 2 %). DJI Fly stores no estimate, so consumer
+missions (5 to 21 m/s, within 2 %); the 5.85 s minimum on orbits and a
+panorama with 2 to 19 m legs (within 1.5 %). DJI Fly stores no estimate, so consumer
 drones use the same rule until timed flights confirm it. It replaces the
 former allowance, which ignored speeding up and braking and ran up to 44 %
 short. Semi-auto results are unchanged; full-auto times, battery counts and

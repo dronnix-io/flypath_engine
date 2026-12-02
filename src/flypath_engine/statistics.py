@@ -2,7 +2,7 @@
 
 import math
 
-from .flight_accounting import waypoint_leg_seconds
+from .flight_accounting import waypoint_point_seconds
 
 
 def mission_statistics(*, route_distance_m, speed_m_s, capture_mode,
@@ -26,7 +26,7 @@ def mission_statistics(*, route_distance_m, speed_m_s, capture_mode,
     seconds = distance / speed
     if capture_mode == "full" and photos > 1:
         legs = photos - 1
-        seconds = legs * max(waypoint_leg_seconds(distance / legs, speed), interval)
+        seconds = legs * waypoint_point_seconds(distance / legs, speed, interval)
     return {
         "distance_m": distance,
         "flight_seconds": seconds,

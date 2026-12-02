@@ -32,8 +32,10 @@ def test_semi_auto_statistics_match_plugin_rules():
         waypoint_count=100,
     )
     assert full["photo_count"] == 100
-    # 99 legs of 10.1 m at 5 m/s: speed up and brake (3.8 m/s2), stop 1.7 s.
-    assert math.isclose(full["flight_seconds"], 99 * (1000 / 99 / 5 + 5 / 3.8 + 1.7))
+    # 99 legs of 10.1 m at 5 m/s: speed up and brake (3.8 m/s2) and stop
+    # 1.7 s is 5.04 s, under the 5.85 s minimum a photo point takes.
+    assert 1000 / 99 / 5 + 5 / 3.8 + 1.7 < 5.85
+    assert math.isclose(full["flight_seconds"], 99 * 5.85)
 
 
 if __name__ == "__main__":

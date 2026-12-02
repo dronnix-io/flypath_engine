@@ -11,6 +11,10 @@ import math
 # against, and it is far closer than the former 2.5 s a photo.
 WAYPOINT_ACCELERATION_M_S2 = 3.8
 WAYPOINT_STOP_S = 1.7
+# Pilot 2 also counts at least this long at every photo point, the point's
+# hover included: a panorama (2 to 5 m legs) and an orbit (9 to 19 m legs)
+# fit within 1 %, and longer legs never reach it.
+WAYPOINT_MIN_POINT_S = 5.85
 
 
 def waypoint_leg_seconds(distance_m, speed_m_s):
@@ -25,20 +29,37 @@ def waypoint_leg_seconds(distance_m, speed_m_s):
     return moving + WAYPOINT_STOP_S
 
 
+def waypoint_point_seconds(distance_m, speed_m_s, interval_s=0.0, hover_s=0.0):
+    """Seconds a leg and the stop at its photo point take: never less than
+    the camera's shot interval (the next photo waits for the camera), nor
+    than WAYPOINT_MIN_POINT_S less the point's own hover, which the caller
+    counts."""
+    return max(waypoint_leg_seconds(distance_m, speed_m_s), interval_s, WAYPOINT_MIN_POINT_S - hover_s)
+
+
 class WaypointStops:
     """Stop time of a full-auto route: what each leg adds to its
-    distance / speed. A leg never takes less than the camera's shot interval,
-    as the next photo waits for the camera. `pauses` adds seconds at given
-    route point indices (an oblique pass start's hover); it is only used with
-    the whole route's edges."""
+    distance / speed (waypoint_point_seconds). `pauses` adds seconds at given
+    route point indices (an oblique pass start's hover); `hovers` names the
+    hovers the planner counts itself. Both shorten that point's minimum. Both
+    are keyed by index on the whole route's edges, or on from_index's."""
 
-    def __init__(self, speed_m_s, interval_s=0.0, pauses=None):
+    def __init__(self, speed_m_s, interval_s=0.0, pauses=None, hovers=None):
         self.speed = float(speed_m_s)
         self.interval = float(interval_s)
         self.pauses = dict(pauses or {})
+        self.hovers = dict(hovers or {})
 
-    def leg(self, distance_m):
-        seconds = max(waypoint_leg_seconds(distance_m, self.speed), self.interval)
+    def from_index(self, start):
+        """The same stops for the route from point `start` on (its edges[start:])."""
+        def shifted(seconds):
+            return {index - start: value for index, value in seconds.items() if index > start}
+        return WaypointStops(self.speed, self.interval, shifted(self.pauses), shifted(self.hovers))
+
+    def leg(self, distance_m, index=None):
+        """Stop time of the leg arriving at route point `index`."""
+        hover = self.pauses.get(index, 0.0) + self.hovers.get(index, 0.0)
+        seconds = waypoint_point_seconds(distance_m, self.speed, self.interval, hover)
         return seconds - distance_m / self.speed
 
     def prefix(self, edges):
@@ -47,8 +68,8 @@ class WaypointStops:
         totals = [0.0]
         for index, distance in enumerate(edges):
             pause = self.pauses.get(index + 1)
-            totals.append(totals[-1] + self.leg(distance) + pause if pause
-                          else totals[-1] + self.leg(distance))
+            totals.append(totals[-1] + self.leg(distance, index + 1) + pause if pause
+                          else totals[-1] + self.leg(distance, index + 1))
         return totals
 
 
@@ -77,7 +98,7 @@ def stop_seconds(stops, edges, start, end):
     i + 1): a flat allowance per photo waypoint, or the per-leg rule."""
     if isinstance(stops, (int, float)):
         return (end - start + 1) * stops
-    seconds = math.fsum(stops.leg(distance) for distance in edges[start:end])
+    seconds = math.fsum(stops.leg(edges[index], index + 1) for index in range(start, end))
     if stops.pauses:
         seconds += math.fsum(pause for index, pause in stops.pauses.items() if start < index <= end)
     return seconds
