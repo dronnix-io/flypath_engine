@@ -113,9 +113,11 @@ def plan_panorama(request, *, engine_version=None):
     split = request.get("split", {"max_waypoints_per_flight": MAX_WAYPOINT_LIMIT})
     if not isinstance(split, dict):
         raise PlanningError("invalid_split", "split must be an object.", "split")
-    _keys(split, {"max_waypoints_per_flight"}, "split")
+    _keys(split, {"max_waypoints_per_flight", "per_point"}, "split")
     waypoint_limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight",
                               minimum=2, maximum=waypoint_limit_cap(profile))
+    # Engine 2.4.0: one flight for each point instead of as many as fit.
+    per_point = _optional_bool(split.get("per_point", False), "split.per_point")
 
     capture = request.get("capture")
     if not isinstance(capture, dict) or capture.get("mode") != "full_auto":
@@ -242,15 +244,18 @@ def plan_panorama(request, *, engine_version=None):
         end = point_records[last]["end_waypoint_index"]
         return _panorama_flight(index, start, end, route)
 
-    # Whole panoramas per flight, as many as fit the waypoint limit and one battery.
-    groups, first = [], 0
-    for last in range(1, len(points)):
-        candidate = flight(0, first, last)
-        if (candidate["waypoint_count"] > waypoint_limit
-                or candidate["known_estimated_seconds"] > usable_seconds):
-            groups.append((first, last - 1))
-            first = last
-    groups.append((first, len(points) - 1))
+    if per_point:
+        groups = [(index, index) for index in range(len(points))]
+    else:
+        # Whole panoramas per flight, as many as fit the waypoint limit and one battery.
+        groups, first = [], 0
+        for last in range(1, len(points)):
+            candidate = flight(0, first, last)
+            if (candidate["waypoint_count"] > waypoint_limit
+                    or candidate["known_estimated_seconds"] > usable_seconds):
+                groups.append((first, last - 1))
+                first = last
+        groups.append((first, len(points) - 1))
     flights = [flight(index, first, last) for index, (first, last) in enumerate(groups)]
 
     blocking = []
