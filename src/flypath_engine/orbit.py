@@ -16,7 +16,8 @@ without ``rings`` and without splitting keeps the v1.2.0 result shape.
 import itertools
 import math
 
-from .flight_accounting import flight_record, mission_statistics, stop_allowance, stop_seconds
+from .flight_accounting import (flight_record, mission_statistics, stop_allowance, stop_seconds,
+                                with_heading_turns)
 from .measurements import _WGS84, route_distance_m
 from .planning import (
     CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, PlanningError, replay_version, waypoint_limit_cap,
@@ -285,7 +286,7 @@ def _single_ring_result(ring, common):
     elif isinstance(allowance, (int, float)):
         capture_seconds = ring["photo_count"] * allowance     # engines before 2.4.0
     else:
-        capture_seconds = stop_seconds(allowance, ring["edges"], 0, last)
+        capture_seconds = stop_seconds(with_heading_turns(allowance, ring["headings"]), ring["edges"], 0, last)
     startup_seconds = STARTUP_WAIT_S if full_auto else 0.0
     flight, blocking = _flight_and_checks(
         points, _ring_actions(0, ring, full_auto), ring["route_distance"], recovery,
@@ -362,7 +363,8 @@ def _rings_result(rings, common):
     route = {"points": [waypoint["position"] for waypoint in waypoints], "edges": edges,
              "rings": rings, "ring_of": ring_of,
              "ring_starts": {strip["start_waypoint_index"] for strip in strips},
-             "shot_spacing": shot_spacing}
+             "shot_spacing": shot_spacing,
+             "stops": with_heading_turns(common["allowance"], [waypoint["heading_deg"] for waypoint in waypoints])}
 
     blocking = []
     boundaries = [(0, len(waypoints) - 1)]
@@ -435,7 +437,7 @@ def _ring_flight(index, start, end, route, common):
             actions.append({"type": "take_photo", "waypoint_index": waypoint_index})
     if full_auto:
         photo_count = end - start + 1
-        capture_seconds = stop_seconds(common["allowance"], route["edges"], start, end)
+        capture_seconds = stop_seconds(route["stops"], route["edges"], start, end)
         startup_seconds = STARTUP_WAIT_S * tilts
     else:
         photo_count = math.floor(route_distance / route["shot_spacing"]) + 1
@@ -505,9 +507,11 @@ def _split_boundaries(strips, route, common):
 def _ring_parts(strip, count, route, common):
     """One ring cut into count balanced flights that share their seams."""
     start, end = strip["start_waypoint_index"], strip["end_waypoint_index"]
+    stops = route["stops"]
     found = _balanced_boundaries(
         route["points"][start:end + 1], route["edges"][start:end], count, common["waypoint_limit"],
-        common["speed"], common["mode"], common["allowance"], common["usable_seconds"],
+        common["speed"], common["mode"], stops if isinstance(stops, (int, float)) else stops.from_index(start),
+        common["usable_seconds"],
         common["finish_action"], None)
     if not found:
         return None

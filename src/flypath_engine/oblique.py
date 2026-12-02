@@ -31,7 +31,8 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 from . import grid
-from .flight_accounting import WaypointStops, legacy_engine, mission_statistics, stop_allowance, stop_seconds
+from .flight_accounting import (WaypointStops, heading_turn_seconds, legacy_engine, mission_statistics,
+                                stop_allowance, stop_seconds)
 from .measurements import _WGS84, survey_area_m2
 from .planning import (
     CONTRACT_VERSION, DIRECTION_CONVENTION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_MARGIN_M,
@@ -377,7 +378,13 @@ def _flights_across_passes(passes, points, edges, split, limit, requested, speed
     before 2.4.0. When fewer flights come out than `requested_flights`, the
     passes are split as before 2.4.0."""
     starts = {survey_pass["start"]: survey_pass for survey_pass in passes}
-    pauses = {index: PASS_START_HOVER_S for index in starts if index} if mode == "full_auto" else {}
+    pauses = {}
+    if mode == "full_auto":
+        # A later pass start hovers, and turns the drone to the pass's heading.
+        for before, survey_pass in zip(passes, passes[1:]):
+            turn = (0.0 if before["heading"] is None or survey_pass["heading"] is None
+                    else heading_turn_seconds(before["heading"], survey_pass["heading"]))
+            pauses[survey_pass["start"]] = PASS_START_HOVER_S + turn
     stops = WaypointStops(speed, interval, pauses)
 
     def result(index, start, end):
