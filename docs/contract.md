@@ -359,8 +359,7 @@ versions 1 and 2. The request has:
 - optional `include_nadir`, default `true`, to end each panorama with a
   straight-down photo
 - optional `split: {"max_waypoints_per_flight": 2 to 200}` (to 2,000 for an
-  enterprise profile), default 200. From engine 2.4.0 `split` may also hold
-  `per_point: true` (default false) for one flight per point
+  enterprise profile), default 200
 - optional `turn_style`, `curved` (default) or `straight`, echoed in the result
   for the consumer's waypoint path; the route is the same
 - terrain following fails as `unsupported_feature`
@@ -404,8 +403,7 @@ flies small laps, facing outward, with one photo per heading:
 - each row's first waypoint turns the camera to the row pitch and hovers 2
   seconds, other waypoints hover 1 second, and every waypoint takes a photo
 - flights hold whole panoramas: each takes as many points as fit the waypoint
-  limit and one battery (exactly one with `split.per_point`), and starts at a
-  `point_start` waypoint. A single
+  limit and one battery, and starts at a `point_start` waypoint. A single
   panorama above the waypoint limit returns `waypoint_limit_exceeded`
 - `capture.shot_spacing_m` is the photo spacing along the first lap, and
   `survey_area_m2` is the area's, or 0 for given points

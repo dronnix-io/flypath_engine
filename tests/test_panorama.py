@@ -179,21 +179,6 @@ def test_flights_split_between_panoramas_never_inside_one():
         for a, b in zip(result["route"]["waypoints"], result["route"]["waypoints"][1:]))
 
 
-def test_per_point_flies_each_panorama_on_its_own():
-    points = [dict(CENTRE), _east(40), _east(80)]
-    grouped = plan_panorama(_request(points=points))
-    assert len(grouped["flights"]) == 1
-    result = plan_panorama(_request(points=points, split={"max_waypoints_per_flight": 200, "per_point": True}))
-    assert [(item["route_start_waypoint_index"], item["route_end_waypoint_index"])
-            for item in result["flights"]] == [(0, 23), (24, 47), (48, 71)]
-    assert result["statistics"]["battery_count"] == 3
-    assert result["validation"]["export_allowed"]
-    # Each flight is timed as its own panorama.
-    assert len({round(item["known_estimated_seconds"], 6) for item in result["flights"]}) == 1
-    off = plan_panorama(_request(points=points, split={"max_waypoints_per_flight": 200, "per_point": False}))
-    assert off["flights"] == grouped["flights"]
-
-
 def test_one_panorama_above_the_waypoint_limit_blocks_export():
     result = plan_panorama(_request(split={"max_waypoints_per_flight": 20}))
     assert not result["validation"]["export_allowed"]
