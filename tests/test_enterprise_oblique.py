@@ -125,3 +125,11 @@ def test_rejects_requests_pilot2_cannot_fly(changes, code):
     with pytest.raises(PlanningError) as error:
         plan_enterprise_oblique(request(**changes))
     assert error.value.code == code
+
+
+def test_an_oblique_route_one_battery_cannot_reach_is_not_exportable():
+    far = dict(FIXTURE["exterior"][0], latitude_deg=FIXTURE["exterior"][0]["latitude_deg"] + 0.3)
+    result = plan_enterprise_oblique(request(launch=far))
+    assert result["statistics"]["batteries_needed"] is None
+    assert result["validation"]["export_allowed"] is False
+    assert [error["code"] for error in result["validation"]["errors"]] == ["launch_too_far"]

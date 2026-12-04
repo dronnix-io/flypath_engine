@@ -120,19 +120,19 @@ def _plan(request):
         metric_points, duration, forward.transform(launch["longitude_deg"], launch["latitude_deg"]),
         common["altitude"], common["speed"], budget)
     warnings = [_issue("travel_estimate_incomplete", "Flight time is the route only, as in DJI Pilot 2; the battery estimate adds the trips to and from it.")]
+    blocking = []
     if legs is None:
+        # No battery count: the route cannot be flown from this launch point.
         legs = []
-        statistics["batteries_needed"] = max(1, math.ceil(duration / budget - 1e-9))
-        warnings.append(_issue(
-            "launch_too_far",
-            "One battery cannot reach the route from the takeoff point and come back."))
+        statistics["batteries_needed"] = None
+        blocking.append(_issue("launch_too_far", timing.LAUNCH_TOO_FAR))
     else:
         statistics["batteries_needed"] = len(legs)
     if common["shoot_type"] == "time" and interval < common["camera"]["min_shoot_interval_s"]:
         warnings.append(_issue(
             "shoot_interval_below_camera_minimum",
             "The photo interval is shorter than the camera can shoot; lower the speed or the front overlap."))
-    if statistics["batteries_needed"] > 1:
+    if (statistics["batteries_needed"] or 0) > 1:
         warnings.append(_issue(
             "battery_swap_needed",
             "The route needs more than one battery; DJI Pilot 2 resumes it after a battery swap."))
@@ -181,7 +181,7 @@ def _plan(request):
             {"code": "start_near_takeoff_reference", "message": "The route starts at the line end nearest the takeoff reference point, as in DJI Pilot 2."},
         ],
         "warnings": warnings,
-        "validation": {"export_allowed": True, "errors": []},
+        "validation": {"export_allowed": not blocking, "errors": blocking},
     }
     _ensure_finite_json(result)
     return result

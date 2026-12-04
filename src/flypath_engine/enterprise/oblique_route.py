@@ -193,13 +193,15 @@ def _plan(request):
         common["altitude"], speed, budget)
     warnings = [_issue("travel_estimate_incomplete", "Flight time is the route only, as in DJI Pilot 2; the battery estimate adds the trips to and from it."),
                 _issue("smart_oblique_estimate", "Smart Oblique lines follow DJI Pilot 2's rules to within a few metres; an area can get one line more than Pilot 2.")]
+    blocking = []
     if legs_battery is None:
+        # No battery count: the route cannot be flown from this launch point.
         legs_battery = []
-        statistics["batteries_needed"] = max(1, math.ceil(duration / budget - 1e-9))
-        warnings.append(_issue("launch_too_far", "One battery cannot reach the route from the takeoff point and come back."))
+        statistics["batteries_needed"] = None
+        blocking.append(_issue("launch_too_far", timing.LAUNCH_TOO_FAR))
     else:
         statistics["batteries_needed"] = len(legs_battery)
-    if statistics["batteries_needed"] > 1:
+    if (statistics["batteries_needed"] or 0) > 1:
         warnings.append(_issue("battery_swap_needed", "The route needs more than one battery; DJI Pilot 2 resumes it after a battery swap."))
 
     result = {
@@ -241,7 +243,7 @@ def _plan(request):
             {"code": "dji_pilot2_rules", "message": "Layout, views, speeds, time and photos follow DJI Pilot 2's Smart Oblique rules."},
         ],
         "warnings": warnings,
-        "validation": {"export_allowed": True, "errors": []},
+        "validation": {"export_allowed": not blocking, "errors": blocking},
     }
     _ensure_finite_json(result)
     return result

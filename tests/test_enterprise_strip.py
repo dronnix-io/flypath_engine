@@ -151,3 +151,11 @@ def test_neighbouring_inner_joins_must_fit_their_segment():
     check_bends(centre, [-40.0])                # outer side only: square cuts fit
     with pytest.raises(PlanningError):
         check_bends([(0.0, 0.0), (100.0, 0.0), (0.0, 0.0)], [-5.0, 5.0])   # full reversal
+
+
+def test_a_corridor_one_battery_cannot_reach_is_not_exportable():
+    far = dict(FIXTURE["centre_line"][0], latitude_deg=FIXTURE["centre_line"][0]["latitude_deg"] + 0.3)
+    result = plan_enterprise_strip(request(launch=far))
+    assert result["statistics"]["batteries_needed"] is None
+    assert result["validation"]["export_allowed"] is False
+    assert [error["code"] for error in result["validation"]["errors"]] == ["launch_too_far"]

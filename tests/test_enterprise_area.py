@@ -195,8 +195,17 @@ def test_one_battery_route_counts_its_climb_and_transit():
     assert estimate["launch"] == result["dji_route"]["takeoff_reference"]
 
 
-def test_launch_too_far_falls_back_to_route_time():
-    far = dict(FIXTURE["exterior"][0], latitude_deg=FIXTURE["exterior"][0]["latitude_deg"] + 0.1)
-    result = plan_enterprise_area(request(launch=far))
-    assert result["statistics"]["batteries_needed"] == 1
-    assert "launch_too_far" in {warning["code"] for warning in result["warnings"]}
+@pytest.mark.parametrize("changes", [
+    {"launch": "far"},
+    {"speed_m_s": 0.1},         # reported: nine batteries and export allowed
+])
+def test_a_route_one_battery_cannot_reach_is_not_exportable(changes):
+    if changes.get("launch") == "far":
+        changes = {"launch": dict(FIXTURE["exterior"][0],
+                                  latitude_deg=FIXTURE["exterior"][0]["latitude_deg"] + 0.1)}
+    result = plan_enterprise_area(request(**changes))
+    assert result["statistics"]["batteries_needed"] is None
+    assert result["dji_route"]["battery_estimate"]["battery_seconds"] == []
+    assert result["validation"]["export_allowed"] is False
+    assert [error["code"] for error in result["validation"]["errors"]] == ["launch_too_far"]
+    assert "battery_swap_needed" not in {warning["code"] for warning in result["warnings"]}

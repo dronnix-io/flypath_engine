@@ -52,6 +52,11 @@ ASCENT_M_S = 5.0
 DESCENT_M_S = 4.0
 
 
+LAUNCH_TOO_FAR = ("One battery cannot reach part of the route from the takeoff point and come "
+                  "back, so the route cannot be flown as planned. Raise the speed or plan a "
+                  "smaller area.")
+
+
 def battery_legs(points, route_seconds_total, launch, altitude_m, transit_m_s, budget_s,
                  ascent_m_s=ASCENT_M_S, descent_m_s=DESCENT_M_S):
     """Split a route into the parts each battery flies, as DJI Pilot 2 resumes a
