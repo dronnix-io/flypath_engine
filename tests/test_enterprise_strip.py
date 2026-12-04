@@ -159,3 +159,14 @@ def test_a_corridor_one_battery_cannot_reach_is_not_exportable():
     assert result["statistics"]["batteries_needed"] is None
     assert result["validation"]["export_allowed"] is False
     assert [error["code"] for error in result["validation"]["errors"]] == ["launch_too_far"]
+
+
+def test_a_corridor_over_capacity_is_refused_before_its_passes_are_laid_out(monkeypatch):
+    from flypath_engine.enterprise import strip_route
+    laid = []
+    monkeypatch.setattr(strip_route, "offset_line", lambda *args: laid.append(1))
+    with pytest.raises(PlanningError) as error:
+        plan_enterprise_strip(request(altitude_m=5, side_overlap_ratio=0.99,
+                                      left_extend_m=500, right_extend_m=500))
+    assert error.value.code == "capacity_exceeded"
+    assert laid == []

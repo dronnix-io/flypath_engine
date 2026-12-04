@@ -133,3 +133,13 @@ def test_an_oblique_route_one_battery_cannot_reach_is_not_exportable():
     assert result["statistics"]["batteries_needed"] is None
     assert result["validation"]["export_allowed"] is False
     assert [error["code"] for error in result["validation"]["errors"]] == ["launch_too_far"]
+
+
+def test_an_oblique_route_over_capacity_is_refused_before_its_lines_are_flown(monkeypatch):
+    from flypath_engine.enterprise import oblique_route
+    flown = []
+    monkeypatch.setattr(oblique_route._Layout, "_fly", lambda *args: flown.append(1) or [])
+    with pytest.raises(PlanningError) as error:
+        plan_enterprise_oblique(request(altitude_m=3, side_overlap_ratio=0.99))
+    assert error.value.code == "capacity_exceeded"
+    assert flown == []

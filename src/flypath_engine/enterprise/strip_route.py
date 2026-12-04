@@ -57,6 +57,10 @@ def _plan(request):
     if spacing <= 0 or photo_spacing <= 0:
         raise PlanningError("invalid_geometry", "Overlap leaves no spacing between passes or photos.", "side_overlap_ratio")
 
+    # Every pass has at least one waypoint per centre line point: refuse
+    # before laying out passes that cannot fit.
+    if pass_count(common["left"], common["right"], spacing) * len(centre) > MAX_ROUTE_WAYPOINTS:
+        raise PlanningError("capacity_exceeded", "Planned route exceeds the engine waypoint capacity.", "centre_line")
     offsets = pass_offsets(common["left"], common["right"], spacing)
     check_bends(centre, offsets)
     passes = []
@@ -175,10 +179,16 @@ def _plan(request):
     return result
 
 
+def pass_count(left_m, right_m, spacing_m):
+    """How many passes Pilot 2 flies: the width over the spacing, rounded
+    down, plus one."""
+    return int(math.floor((left_m + right_m) / spacing_m + 1e-9)) + 1
+
+
 def pass_offsets(left_m, right_m, spacing_m):
     """Sideways offsets of Pilot 2's passes, left positive, in flight order
     (rightmost first)."""
-    count = int(math.floor((left_m + right_m) / spacing_m + 1e-9)) + 1
+    count = pass_count(left_m, right_m, spacing_m)
     middle = (left_m - right_m) / 2
     return [number(middle + (index - (count - 1) / 2) * spacing_m, 6) for index in range(count)]
 

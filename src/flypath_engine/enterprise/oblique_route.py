@@ -273,6 +273,13 @@ class _Layout:
                          "back_left": (-offset, -offset), "back_right": (-offset, offset)}
         min_u, _, max_u, _ = turned.bounds
         count = max(1, int(math.floor((max_u - min_u + 2 * line_reach_m(reach, spacing)) / spacing + 1e-9)) + 1)
+        # Lines beyond the area may see nothing and be skipped, but at least
+        # floor(width / spacing) lines cross it, each with four stops or more
+        # (lead-in, start, end, lead-out): refuse before laying out lines
+        # that cannot fit.
+        crossing = int(math.floor(max(0.0, (max_u - min_u) / spacing - 1e-6)))
+        if 4 * crossing > area_route.MAX_ROUTE_WAYPOINTS:
+            raise area_route._capacity_error()
         middle = (min_u + max_u) / 2
         self._lines = [number(middle + (index - (count - 1) / 2) * spacing, 6) for index in range(count)]
 

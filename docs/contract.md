@@ -478,6 +478,13 @@ plus `capture.shoot_interval_s`, `statistics.batteries_needed` and a
 `dji_route` block (direction, line spacing and count, distance, duration,
 coordinated turns).
 
+A System route holds at most 4,000 waypoints. The line or pass count comes
+from the width and the spacing before anything is laid out (two waypoints a
+line; at least four a Smart Oblique line that crosses the area; at least one
+per centre line point a linear pass), so a route that cannot fit fails with
+`capacity_exceeded` without generating it. An automatic direction skips
+directions over the capacity.
+
 ### Enterprise System linear routes (`plan_enterprise_strip`)
 
 `plan_enterprise_strip` returns the linear (corridor) route DJI Pilot 2 lays

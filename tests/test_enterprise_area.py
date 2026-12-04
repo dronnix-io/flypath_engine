@@ -209,3 +209,19 @@ def test_a_route_one_battery_cannot_reach_is_not_exportable(changes):
     assert result["validation"]["export_allowed"] is False
     assert [error["code"] for error in result["validation"]["errors"]] == ["launch_too_far"]
     assert "battery_swap_needed" not in {warning["code"] for warning in result["warnings"]}
+
+
+@pytest.mark.parametrize("direction", ["manual", "automatic"])
+def test_a_route_over_capacity_is_refused_before_its_lines_are_laid_out(monkeypatch, direction):
+    # Reported: the 4,000-waypoint cap ran after generating every line.
+    from flypath_engine.enterprise import area_route
+    cuts = []
+    real = area_route.LineString
+    monkeypatch.setattr(area_route, "LineString", lambda *args: cuts.append(1) or real(*args))
+    changes = {"altitude_m": 5, "side_overlap_ratio": 0.99}
+    if direction == "automatic":
+        changes["direction"] = {"mode": "automatic", "convention": DIRECTION_CONVENTION}
+    with pytest.raises(PlanningError) as error:
+        plan_enterprise_area(request(**changes))
+    assert error.value.code == "capacity_exceeded"
+    assert cuts == []

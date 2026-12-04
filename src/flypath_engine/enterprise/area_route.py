@@ -72,7 +72,7 @@ def _plan(request):
         lines = [line[::-1] for line in reversed(lines)]
     metric_points = [point for line in lines for point in line]
     if len(metric_points) > MAX_ROUTE_WAYPOINTS:
-        raise PlanningError("capacity_exceeded", "Planned route exceeds the engine waypoint capacity.", "survey_area")
+        raise _capacity_error()
     positions = []
     for x, y in metric_points:
         longitude, latitude = inverse.transform(x, y)
@@ -295,6 +295,9 @@ def _layout(metric, bearing_deg, spacing):
     min_x, min_y, max_x, max_y = turned.bounds
     width = max_x - min_x
     count = max(1, math.floor(width / spacing + 1e-9))
+    # Two waypoints a line: refuse before laying out lines that cannot fit.
+    if 2 * count > MAX_ROUTE_WAYPOINTS:
+        raise _capacity_error()
     inset = (width - (count - 1) * spacing) / 2
     lines = []
     for index in range(count):
@@ -331,13 +334,28 @@ def _route_length(lines):
 
 
 def _best_direction(metric, spacing, common, start_near):
-    """Whole-degree direction with the shortest Pilot 2 flight time."""
+    """Whole-degree direction with the shortest Pilot 2 flight time. A
+    direction with more lines than the waypoint capacity is skipped without
+    laying it out; capacity_exceeded when every direction is."""
     def seconds(bearing):
-        length, count = _route_length(_start_near(_layout(metric, bearing, spacing), start_near))
+        try:
+            lines = _layout(metric, bearing, spacing)
+        except PlanningError as error:
+            if error.code != "capacity_exceeded":
+                raise
+            return math.inf
+        length, count = _route_length(_start_near(lines, start_near))
         return timing.route_seconds(length, common["speed"], max(0, count - 2))
     coarse = min(range(0, 180, 5), key=lambda bearing: (seconds(bearing), bearing))
     fine = sorted({(coarse + step) % 180 for step in range(-4, 5)})
-    return min(fine, key=lambda bearing: (seconds(bearing), bearing))
+    best = min(fine, key=lambda bearing: (seconds(bearing), bearing))
+    if seconds(best) == math.inf:
+        raise _capacity_error()
+    return best
+
+
+def _capacity_error():
+    return PlanningError("capacity_exceeded", "Planned route exceeds the engine waypoint capacity.", "survey_area")
 
 
 def _route_rows(positions, lines):
