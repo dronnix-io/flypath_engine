@@ -52,9 +52,15 @@ ASCENT_M_S = 5.0
 DESCENT_M_S = 4.0
 
 
-LAUNCH_TOO_FAR = ("One battery cannot reach part of the route from the takeoff point and come "
-                  "back, so the route cannot be flown as planned. Raise the speed or plan a "
-                  "smaller area.")
+LAUNCH_TOO_FAR = ("From the planned takeoff point, one battery cannot reach part of the route "
+                  "and come back. Pilot 2 resumes the route after a battery swap, so take off "
+                  "closer to where it resumes for the later batteries.")
+
+
+def minimum_batteries(route_seconds_total, budget_s):
+    """The fewest batteries the route needs from ideal takeoff points: its
+    flight time over one battery's usable time, rounded up."""
+    return max(1, math.ceil(route_seconds_total / budget_s - 1e-9))
 
 
 def battery_legs(points, route_seconds_total, launch, altitude_m, transit_m_s, budget_s,

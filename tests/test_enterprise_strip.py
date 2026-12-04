@@ -153,12 +153,13 @@ def test_neighbouring_inner_joins_must_fit_their_segment():
         check_bends([(0.0, 0.0), (100.0, 0.0), (0.0, 0.0)], [-5.0, 5.0])   # full reversal
 
 
-def test_a_corridor_one_battery_cannot_reach_is_not_exportable():
+def test_a_corridor_one_battery_cannot_reach_warns_and_stays_exportable():
     far = dict(FIXTURE["centre_line"][0], latitude_deg=FIXTURE["centre_line"][0]["latitude_deg"] + 0.3)
     result = plan_enterprise_strip(request(launch=far))
-    assert result["statistics"]["batteries_needed"] is None
-    assert result["validation"]["export_allowed"] is False
-    assert [error["code"] for error in result["validation"]["errors"]] == ["launch_too_far"]
+    assert result["dji_route"]["battery_estimate"]["reachable_from_launch"] is False
+    assert result["statistics"]["batteries_needed"] >= 1
+    assert result["validation"]["export_allowed"] is True
+    assert "launch_too_far" in {warning["code"] for warning in result["warnings"]}
 
 
 def test_a_corridor_over_capacity_is_refused_before_its_passes_are_laid_out(monkeypatch):

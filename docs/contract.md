@@ -467,11 +467,14 @@ Rules:
   profile's usable battery time. The launch point is the optional `launch`
   position, else the takeoff reference. `dji_route.battery_estimate` gives the
   seconds per battery. Flight time stays the route only, as Pilot 2 shows it.
-  When one battery cannot reach part of the route and come back, the route
-  cannot be flown from that launch point: `batteries_needed` is null,
-  `battery_seconds` is empty and validation fails with `launch_too_far`
-  (`export_allowed: false`). The same applies to linear and Smart Oblique
-  routes.
+  `battery_estimate.reachable_from_launch` says whether every battery can
+  fly from the launch point. When one battery cannot reach part of the route
+  and come back, it is false, `battery_seconds` is empty, `batteries_needed`
+  is the fewest batteries the route needs (route time over the usable
+  battery time, rounded up; clients show it as a minimum) and the warning
+  `launch_too_far` asks to take off closer for the later batteries. The route
+  stays exportable: Pilot 2 resumes after a swap from wherever the pilot takes
+  off. The same applies to linear and Smart Oblique routes.
 
 The result has the plan_2d shape (one flight, `photo_count_kind: "estimate"`)
 plus `capture.shoot_interval_s`, `statistics.batteries_needed` and a

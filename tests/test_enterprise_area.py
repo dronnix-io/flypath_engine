@@ -197,18 +197,26 @@ def test_one_battery_route_counts_its_climb_and_transit():
 
 @pytest.mark.parametrize("changes", [
     {"launch": "far"},
-    {"speed_m_s": 0.1},         # reported: nine batteries and export allowed
+    {"speed_m_s": 0.1},         # reported: nine batteries with no sign of the problem
 ])
-def test_a_route_one_battery_cannot_reach_is_not_exportable(changes):
+def test_a_route_out_of_reach_from_the_takeoff_point_stays_exportable_with_a_warning(changes):
+    # Pilot 2 resumes after a battery swap from wherever the pilot takes off,
+    # so the route can still be flown: warn, and count the fewest batteries.
     if changes.get("launch") == "far":
         changes = {"launch": dict(FIXTURE["exterior"][0],
                                   latitude_deg=FIXTURE["exterior"][0]["latitude_deg"] + 0.1)}
     result = plan_enterprise_area(request(**changes))
-    assert result["statistics"]["batteries_needed"] is None
-    assert result["dji_route"]["battery_estimate"]["battery_seconds"] == []
-    assert result["validation"]["export_allowed"] is False
-    assert [error["code"] for error in result["validation"]["errors"]] == ["launch_too_far"]
-    assert "battery_swap_needed" not in {warning["code"] for warning in result["warnings"]}
+    estimate = result["dji_route"]["battery_estimate"]
+    statistics = result["statistics"]
+    assert estimate["reachable_from_launch"] is False and estimate["battery_seconds"] == []
+    assert statistics["batteries_needed"] == math.ceil(
+        statistics["known_estimated_seconds"] / estimate["usable_battery_seconds"] - 1e-9)
+    assert result["validation"] == {"export_allowed": True, "errors": []}
+    assert "launch_too_far" in {warning["code"] for warning in result["warnings"]}
+
+
+def test_a_reachable_route_says_so():
+    assert plan_enterprise_area(request())["dji_route"]["battery_estimate"]["reachable_from_launch"] is True
 
 
 @pytest.mark.parametrize("direction", ["manual", "automatic"])
