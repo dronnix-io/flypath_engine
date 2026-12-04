@@ -495,6 +495,10 @@ Rules:
   square (two points, each d tan(deviation / 4) from the offset corner), and
   two cut points closer than 5 m become the later one. Passes end level with
   the line ends.
+- The inner joins take d tan(deviation / 2) of the segments either side of a
+  bend (d the widest pass on that side). A segment shorter than the joins at
+  its two ends would fold the passes back, so the request is refused with
+  `invalid_geometry` naming the bend (a near-reversal always is).
 - The route starts on the rightmost pass at the first vertex and flies the
   passes back and forth from right to left. First and last waypoints stop.
 - Coordinated-turn damping is a third of the shorter neighbouring leg, up to

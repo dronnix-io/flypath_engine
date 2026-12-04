@@ -8,7 +8,7 @@ import pytest
 
 from flypath_engine import PlanningError, plan_enterprise_strip
 from flypath_engine.enterprise import sphere
-from flypath_engine.enterprise.strip_route import corners, offset_line, pass_offsets
+from flypath_engine.enterprise.strip_route import check_bends, corners, offset_line, pass_offsets
 from flypath_engine.profiles import PROFILE_VERSION
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "pilot2_linear_route.json").read_text(encoding="utf-8"))
@@ -102,3 +102,52 @@ def test_rejects_requests_pilot2_cannot_fly(changes, code):
     with pytest.raises(PlanningError) as error:
         plan_enterprise_strip(request(**changes))
     assert error.value.code == code
+
+
+def _line_from_metres(points, origin=(51.05, -114.07)):
+    """A centre line in degrees from plane metres (east, north) near origin."""
+    lat0, lon0 = origin
+    return [{"latitude_deg": lat0 + north / 111_320.0,
+             "longitude_deg": lon0 + east / (111_320.0 * math.cos(math.radians(lat0)))}
+            for east, north in points]
+
+
+def _distance_to_line_m(point, line):
+    forward, _ = sphere.plane([p["longitude_deg"] for p in line], [p["latitude_deg"] for p in line])
+    x, y = forward.transform(point["longitude_deg"], point["latitude_deg"])
+    ends = [forward.transform(p["longitude_deg"], p["latitude_deg"]) for p in line]
+    best = math.inf
+    for (ax, ay), (bx, by) in zip(ends, ends[1:]):
+        dx, dy = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+        best = min(best, math.hypot(x - ax - t * dx, y - ay - t * dy))
+    return best
+
+
+def test_rejects_a_near_reversal_instead_of_a_far_waypoint():
+    # Reported: 50 m each side and a near-reversal put a waypoint 2.95 km
+    # from the centre line, with export allowed.
+    line = _line_from_metres([(0, 0), (500, 0), (0, 10)])
+    with pytest.raises(PlanningError) as error:
+        plan_enterprise_strip(request(centre_line=line, left_extend_m=50, right_extend_m=50))
+    assert error.value.code == "invalid_geometry"
+    assert "point 2" in error.value.message
+
+
+def test_a_bend_the_passes_can_follow_stays_near_the_centre_line():
+    line = _line_from_metres([(0, 0), (500, 0), (300, 300)])      # 124 degree turn
+    result = plan_enterprise_strip(request(centre_line=line, left_extend_m=50, right_extend_m=50))
+    assert result["validation"]["export_allowed"] is True
+    # Inner joins stay on the passes; outer square cuts reach at most
+    # sqrt(2) times the width from the corner.
+    assert max(_distance_to_line_m(point, line) for point in positions(result)) <= 50 * math.sqrt(2) + 0.5
+
+
+def test_neighbouring_inner_joins_must_fit_their_segment():
+    centre = [(0.0, 0.0), (300.0, 0.0), (300.0, 60.0), (0.0, 60.0)]   # two left turns, 60 m apart
+    check_bends(centre, [-20.0, 20.0])          # 20 m + 20 m of joins fit in 60 m
+    with pytest.raises(PlanningError):
+        check_bends(centre, [-40.0, 40.0])      # 40 m + 40 m do not
+    check_bends(centre, [-40.0])                # outer side only: square cuts fit
+    with pytest.raises(PlanningError):
+        check_bends([(0.0, 0.0), (100.0, 0.0), (0.0, 0.0)], [-5.0, 5.0])   # full reversal

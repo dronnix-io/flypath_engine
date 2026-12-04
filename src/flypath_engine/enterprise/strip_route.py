@@ -58,6 +58,7 @@ def _plan(request):
         raise PlanningError("invalid_geometry", "Overlap leaves no spacing between passes or photos.", "side_overlap_ratio")
 
     offsets = pass_offsets(common["left"], common["right"], spacing)
+    check_bends(centre, offsets)
     passes = []
     for index, offset in enumerate(offsets):
         # Odd passes fly the line backwards: offset the reversed line the other
@@ -178,6 +179,38 @@ def pass_offsets(left_m, right_m, spacing_m):
     count = int(math.floor((left_m + right_m) / spacing_m + 1e-9)) + 1
     middle = (left_m - right_m) / 2
     return [number(middle + (index - (count - 1) / 2) * spacing_m, 6) for index in range(count)]
+
+
+def check_bends(centre, offsets):
+    """Refuse a centre line whose bends the passes cannot follow.
+
+    On the inner side of a bend the passes meet `offset * tan(deviation / 2)`
+    before the corner, on both neighbouring segments. When the joins at the two
+    ends of a segment need more than its length, the pass folds back on itself;
+    near a reversal the join runs off without bound (kilometres away)."""
+    units = [_unit(a, b) for a, b in zip(centre, centre[1:])]
+    lengths = [math.dist(a, b) for a, b in zip(centre, centre[1:])]
+    left = max([offset for offset in offsets if offset > 0], default=0.0)
+    right = max([-offset for offset in offsets if offset < 0], default=0.0)
+    cuts = [0.0] * len(centre)
+    for index in range(1, len(centre) - 1):
+        before, after = units[index - 1], units[index]
+        cross = before[0] * after[1] - before[1] * after[0]
+        deviation = math.atan2(cross, before[0] * after[0] + before[1] * after[1])
+        inner = left if deviation > 0 else right
+        if abs(deviation) >= math.pi - 1e-9:
+            cuts[index] = math.inf
+        elif inner and abs(deviation) >= 1e-12:
+            cuts[index] = inner * math.tan(abs(deviation) / 2)
+    for index, length in enumerate(lengths):
+        if cuts[index] + cuts[index + 1] > length:
+            vertex = index + 1 if cuts[index + 1] >= cuts[index] else index
+            raise PlanningError(
+                "invalid_geometry",
+                f"The bend at centre line point {vertex + 1} is too sharp for the corridor "
+                "width: the passes would fold back. Smooth the bend, lengthen the segments "
+                "beside it, or narrow the corridor.",
+                "centre_line")
 
 
 def offset_line(centre, offset):
