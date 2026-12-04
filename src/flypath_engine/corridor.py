@@ -7,12 +7,12 @@ from pyproj import CRS
 from shapely.geometry import LineString
 from shapely.ops import transform
 
-from .flight_accounting import mission_statistics
+from .flight_accounting import mission_statistics, stop_allowance
 from .measurements import route_distance_m, survey_area_m2
 from .planning import (
-    ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT,
+    ENGINE_VERSION, MAX_ALTITUDE_M, waypoint_limit_cap,
     PlanningError, _balanced_boundaries_solver, _edge_distances, _ensure_finite_json,
-    _flight_location, _flight_result, _integer, _issue, _keys, _locations,
+    _flight_location, _flight_result, _integer, _issue, _keys, _locations, replay_version,
     _number, _optional_bool, _position, _version,
 )
 from .precision import Projection, canonical_planning, geometry, result_numbers, number
@@ -24,9 +24,9 @@ MAX_CORRIDOR_WAYPOINTS = 2_000
 
 def _contract_2(operation):
     @wraps(operation)
-    def wrapped(request):
+    def wrapped(request, **kwargs):
         with canonical_planning():
-            return operation(request)
+            return operation(request, **kwargs)
     return wrapped
 
 
@@ -42,9 +42,10 @@ def corridor_sample_points(request):
 
 
 @_contract_2
-def plan_corridor(request):
-    """Plan a corridor; supplied terrain samples are part of the replayable request."""
-    common = _prepare(request)
+def plan_corridor(request, *, engine_version=None):
+    """Plan a corridor; supplied terrain samples are part of the replayable request.
+    `engine_version` replays a saved result with that engine's rules."""
+    common = _prepare(request, replay_version(engine_version))
     groups, offsets, area = _geometry(common)
     if len(groups) > MAX_CORRIDOR_FLIGHTS:
         raise PlanningError("capacity_exceeded", "Corridor exceeds 40 flight groups.", "break_indices")
@@ -170,7 +171,7 @@ def plan_corridor(request):
         if flight["known_estimated_seconds"] > common["budget"]:
             blocking.append(_issue("splitting_required_battery_limit" if not common["split_enabled"] else "battery_time_exceeded", "Flight exceeds usable battery time."))
     result = {
-        "contract_version": 2, "engine_version": ENGINE_VERSION,
+        "contract_version": 2, "engine_version": engine_version or ENGINE_VERSION,
         "profile_version": PROFILE_VERSION, "drone_profile_id": common["profile_id"],
         "drone_profile_name": common["profile_name"], "operation": "plan_corridor",
         "mapping_style": "corridor", "turn_style": common["turn"], "finish_action": common["finish"],
@@ -202,7 +203,7 @@ def _best_split(points, common, minimum, solve, exact=False):
     return None
 
 
-def _prepare(request):
+def _prepare(request, engine_version=None):
     if not isinstance(request, dict):
         raise PlanningError("invalid_request", "Planning request must be an object.")
     _keys(request, {"contract_version", "operation", "mapping_style", "source_mission_id", "centre_line", "width_m", "altitude_m", "speed_m_s", "side_overlap_ratio", "capture", "turn_style", "finish_action", "split", "reverse_route", "break_indices", "locations", "drone_profile_id", "profile_version", "terrain_follow"}, "request")
@@ -242,7 +243,7 @@ def _prepare(request):
     requested = _integer(split.get("requested_flights", 1), "split.requested_flights", minimum=1)
     if requested > MAX_CORRIDOR_FLIGHTS:
         raise PlanningError("capacity_exceeded", "Corridor supports at most 40 flights.", "split.requested_flights")
-    limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight", minimum=2, maximum=MAX_WAYPOINT_LIMIT)
+    limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight", minimum=2, maximum=waypoint_limit_cap(profile))
     if not split["enabled"] and requested != 1:
         raise PlanningError("invalid_split", "Requested flights requires splitting.", "split.requested_flights")
     turn = request.get("turn_style", "curved")
@@ -275,7 +276,7 @@ def _prepare(request):
     return {"line": line, "breaks": breaks, "width": width, "altitude": altitude, "speed": speed,
             "spacing": max(footprint * (1 - overlap), .5), "footprint": footprint,
             "mode": capture["mode"], "interval": interval, "shot_spacing": shot_spacing,
-            "allowance": max(2.5, interval), "limit": limit, "requested": requested,
+            "allowance": stop_allowance(speed, interval, engine_version), "limit": limit, "requested": requested,
             "split_enabled": split["enabled"], "reverse": _optional_bool(request.get("reverse_route", False), "reverse_route"),
             "turn": turn, "finish": finish, "locations": locations,
             "budget": aircraft["battery_safe_min"] * 60, "terrain": terrain,

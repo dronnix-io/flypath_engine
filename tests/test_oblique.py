@@ -71,7 +71,7 @@ def test_five_passes_nadir_first_then_four_looks():
     looks = [p["look_bearing_deg"] for p in passes[1:]]
     assert [(look - looks[0]) % 360 for look in looks] == [0, 90, 180, 270]
     assert result["operation"] == "plan_oblique" and result["mapping_style"] == "oblique"
-    assert result["engine_version"] == "2.3.0"
+    assert result["engine_version"] == "2.4.0"
     assert result["validation"]["export_allowed"] is True
     json.dumps(result)
 
@@ -112,23 +112,71 @@ def test_each_oblique_pass_moves_against_its_look_by_the_offset():
     assert GEOD.inv(area_lon, area_lat, nadir_lon, nadir_lat)[2] < 15
 
 
-def test_waypoints_carry_pass_heading_and_flights_tilt_the_camera():
-    result = plan_oblique(_request())
+def test_waypoints_carry_pass_heading_and_flights_tilt_the_camera(result=None):
+    result = result or plan_oblique(_request())
     rows = result["route"]["waypoints"]
     for index, survey_pass in enumerate(result["oblique"]["passes"]):
         span = rows[survey_pass["start_waypoint_index"]:survey_pass["end_waypoint_index"] + 1]
         assert {row["pass_index"] for row in span} == {index}
         assert {row["heading_deg"] for row in span} == {survey_pass["heading_deg"]}
         assert "pass_start" in span[0]["roles"] and "pass_end" in span[-1]["roles"]
+    passes = result["oblique"]["passes"]
+    starts = {survey_pass["start_waypoint_index"]: survey_pass for survey_pass in passes}
     for flight in result["flights"]:
-        pass_index = rows[flight["route_start_waypoint_index"]]["pass_index"]
-        assert rows[flight["route_end_waypoint_index"]]["pass_index"] == pass_index
-        pitch = result["oblique"]["passes"][pass_index]["gimbal_pitch_deg"]
-        assert flight["actions"][0] == {"type": "rotate_camera", "waypoint_index": flight["route_start_waypoint_index"],
-                                        "pitch_deg": pitch}
+        start, end = flight["route_start_waypoint_index"], flight["route_end_waypoint_index"]
+        pitch = passes[rows[start]["pass_index"]]["gimbal_pitch_deg"]
+        assert flight["actions"][0] == {"type": "rotate_camera", "waypoint_index": start, "pitch_deg": pitch}
         assert flight["actions"][1]["type"] == "hover"
+        # A flight that runs on into the next pass turns the camera and hovers
+        # at that pass's first waypoint, before its photo.
+        for index in starts:
+            if start < index <= end:
+                at = [action for action in flight["actions"] if action["waypoint_index"] == index]
+                assert at == [{"type": "rotate_camera", "waypoint_index": index,
+                               "pitch_deg": starts[index]["gimbal_pitch_deg"]},
+                              {"type": "hover", "waypoint_index": index, "duration_s": 3.0},
+                              {"type": "take_photo", "waypoint_index": index}]
         photos = [action for action in flight["actions"] if action["type"] == "take_photo"]
         assert len(photos) == flight["waypoint_count"]
+
+
+COMBINED = {"enabled": True, "requested_flights": 1, "max_waypoints_per_flight": 200, "combine_passes": True}
+
+
+def test_flights_carry_whole_passes_while_the_battery_lasts():
+    """split.combine_passes (engine 2.4.0): a flight carries whole passes, as
+    many in a row as one battery allows. Without it every pass flies on its
+    own, as before 2.4.0."""
+    result = plan_oblique(_request(pattern="fast", split=COMBINED))
+    passes = result["oblique"]["passes"]
+    rows = result["route"]["waypoints"]
+    assert len(result["flights"]) < len(passes)
+    usable = result["flights"][0]["usable_battery_seconds"]
+    for flight in result["flights"]:
+        assert flight["known_estimated_seconds"] <= usable
+        assert "pass_start" in rows[flight["route_start_waypoint_index"]]["roles"]
+        assert "pass_end" in rows[flight["route_end_waypoint_index"]]["roles"]
+    # Inside a flight, each later pass starts with a camera turn and a hover.
+    test_waypoints_carry_pass_heading_and_flights_tilt_the_camera(result)
+    # A pass too long for one battery is still cut into its own flights.
+    long = plan_oblique(_request(pattern="fast", altitude_m=30, split=COMBINED))
+    rows = long["route"]["waypoints"]
+    assert any(rows[flight["route_start_waypoint_index"]]["pass_index"]
+               == rows[flight["route_end_waypoint_index"]]["pass_index"]
+               and "pass_start" not in rows[flight["route_start_waypoint_index"]]["roles"]
+               for flight in long["flights"])
+    for each_pass in (plan_oblique(_request(pattern="fast")),
+                      plan_oblique(_request(pattern="fast"), engine_version="2.3.0")):
+        rows = each_pass["route"]["waypoints"]
+        assert len(each_pass["flights"]) >= len(passes)
+        assert all(rows[flight["route_start_waypoint_index"]]["pass_index"]
+                   == rows[flight["route_end_waypoint_index"]]["pass_index"] for flight in each_pass["flights"])
+    with pytest.raises(PlanningError) as error:
+        plan_oblique(_request(pattern="fast", split=COMBINED), engine_version="2.3.0")
+    assert error.value.code == "unsupported_feature"
+    with pytest.raises(PlanningError) as error:
+        plan_oblique(_request(split=dict(COMBINED, combine_passes=1)))
+    assert error.value.code == "invalid_split"
 
 
 def test_flights_follow_each_other_and_cover_the_route():
@@ -169,7 +217,9 @@ def test_semi_auto_uses_speed_and_interval_and_estimates_photos():
     assert result["capture"]["mode"] == "semi_auto"
     assert result["statistics"]["photo_count_kind"] == "estimate"
     for flight in result["flights"]:
-        assert [action["type"] for action in flight["actions"]] == ["rotate_camera"]
+        # The camera turns at the flight's start and at each later pass in it.
+        assert {action["type"] for action in flight["actions"]} == {"rotate_camera"}
+        assert flight["actions"][0]["waypoint_index"] == flight["route_start_waypoint_index"]
 
 
 def test_oblique_spacing_uses_the_slant_distance():
@@ -287,7 +337,7 @@ def test_fast_140_replay_matches_frozen_result():
     assert request["direction"]["mode"] == "automatic" and request["reverse_route"] is True
     assert plan_oblique(request, engine_version="1.4.0") == expected
     current = plan_oblique(request)
-    assert current["engine_version"] == "2.3.0"
+    assert current["engine_version"] == "2.4.0"
     assert current["contract_version"] == expected["contract_version"] == 1
     # Results saved by each earlier contract release still replay.
     for version in ("1.4.1", "2.0.0", "2.1.0"):

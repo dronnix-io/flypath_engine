@@ -81,6 +81,12 @@ convention `plugin_grid_ccw_from_north`. Capture mode is `semi_auto` or
 the capture interval. A legacy `capture.interval_s` is accepted only when it
 exactly matches the profile value.
 
+`drone_profile_id` is a drone's `website_code`, or the `code` of one entry in
+a multi-sensor drone's `sensors` list (for example `matrice4t-ir`). A sensor
+code plans with that sensor's camera, and its `max_speed_ms` caps the
+aircraft speed. The profile's `camera` is always its first sensor, so a client
+that reads only `camera` plans with the default sensor.
+
 Optional `locations` contains either `shared: {launch, home}` or a
 `per_flight` array whose length equals `split.requested_flights`. If automatic
 splitting would change a route with per-flight locations, export is blocked
@@ -91,7 +97,8 @@ corridor planning fail explicitly as unsupported. Unknown fields fail so
 misspelled planning input cannot be ignored.
 
 Compatibility limits are 500 metres altitude, 1,000 metres margin, 200
-waypoints per flight, and 7,961 generated route waypoints. Requests above
+waypoints per flight (2,000 for an enterprise profile, from engine 2.4.0), and
+7,961 generated route waypoints. Requests above
 engine capacity fail with `capacity_exceeded`; values are never clamped.
 
 Corridor planning and terrain following are outside the first phase.
@@ -262,14 +269,18 @@ The result uses the `plan_2d` shape with these differences:
   heading of a `full` pass, or `null` (face along the path) on the nadir and
   `fast` passes; pass boundaries carry the `pass_start` and `pass_end` roles,
   and strips carry `pass_index`
-- a flight never spans two passes. Without splitting, every pass is one
-  flight; with splitting, every pass is cut into the fewest balanced flights
-  that fit, and more are added to the passes with the longest flights until
-  there are at least `requested_flights`. A pass's first flight starts at its
-  `pass_start` waypoint; flights inside a pass share their seam, as in
-  `plan_2d`
-- every flight turns the camera to its pass pitch at its first waypoint;
-  full-auto adds the 3-second hover there and a photo at every waypoint
+- by default a flight never spans two passes: every pass is cut into its own
+  flights. From engine 2.4.0 the optional `split.combine_passes: true`
+  (default false) lets a flight carry whole passes instead: as many passes in
+  a row as one battery and the waypoint limit allow. A pass too long for one
+  flight is then cut into its own flights as before (with splitting; without
+  it, it stays one flight and returns the splitting errors). When that gives
+  fewer flights than `requested_flights`, the passes are split one by one.
+  A pass's first flight starts at its `pass_start` waypoint
+- every flight turns the camera to its pass pitch at its first waypoint, and
+  again at the `pass_start` waypoint of each later pass it reaches;
+  full-auto adds a 3-second hover at each of those turns and a photo at
+  every waypoint
 - `capture.shot_spacing_m` reports the shortest pass spacing, and
   `survey_area_m2` the drawn area
 
@@ -347,7 +358,8 @@ versions 1 and 2. The request has:
   between neighbouring photos, in a row and between rows
 - optional `include_nadir`, default `true`, to end each panorama with a
   straight-down photo
-- optional `split: {"max_waypoints_per_flight": 2 to 200}`, default 200
+- optional `split: {"max_waypoints_per_flight": 2 to 200}` (to 2,000 for an
+  enterprise profile), default 200
 - optional `turn_style`, `curved` (default) or `straight`, echoed in the result
   for the consumer's waypoint path; the route is the same
 - terrain following fails as `unsupported_feature`
@@ -395,6 +407,194 @@ flies small laps, facing outward, with one photo per heading:
   panorama above the waypoint limit returns `waypoint_limit_exceeded`
 - `capture.shot_spacing_m` is the photo spacing along the first lap, and
   `survey_area_m2` is the area's, or 0 for given points
+
+## Engine v2.4.0
+
+Engine release `v2.4.0` adds enterprise drone profiles, with selectable
+sensors for multi-sensor drones: DJI Matrice 4E, 4T, 4D and 4TD, DJI Mavic 3E,
+3T and 3 Multispectral, DJI Matrice 3D and 3TD, and DJI Matrice 30 and 30T. `profile_version` is
+unchanged; contract 2 semi-auto results from v2.0.0 through v2.3.0 replay as
+before, while full-auto times follow the new stop rule (see Full-auto flight
+time below). The Matrice 4E and 4D camera values are calibrated to DJI
+Pilot 2's own routes (GSD 2.69 cm/px at 100 m).
+
+### Enterprise System area routes (`plan_enterprise_area`)
+
+Enterprise rules live in their own package, `flypath_engine.enterprise`;
+consumer planning never calls it. `plan_enterprise_area` returns the area route
+DJI Pilot 2 lays out itself for an enterprise drone in System mode, so the
+client can show Pilot 2's distance, time and photo count before export. The
+rules were measured from native Pilot 2 mapping routes saved on an RC Plus 2.
+
+Request (contract 2): `operation: "plan_enterprise_area"`, `survey_area` with
+one `exterior` ring and no holes or parts, an enterprise `drone_profile_id`
+(or sensor code), `profile_version`, `altitude_m`, `speed_m_s`,
+`side_overlap_ratio`, optional `margin_m`, `direction` with convention
+`dji_clockwise_from_true_north` (`manual` with `value_deg`, or `automatic`),
+`capture: {mode: "dji_interval", shoot_type: "time" | "distance",
+front_overlap_ratio}`, optional `finish_action`,
+`takeoff_reference` and `launch` (positions) and `reverse_route`. A reversed route flies
+the same lines from the other end; its `dji_route.takeoff_reference` moves to
+the new start, so a Pilot 2 rebuild starts there as well.
+
+Rules:
+
+- The direction is the flight-line bearing, clockwise from true north, in
+  whole degrees; this is the value written to the WPML `direction`.
+- Geometry is on Pilot 2's sphere (radius 6,371 km): the lines are laid out
+  on a local azimuthal equidistant plane of it, and the route distance is the
+  sum of haversine legs, stored as a 32-bit float as Pilot 2 stores it.
+- Line spacing is the across-track footprint times one minus the side overlap;
+  the line count is the polygon width across the lines divided by the spacing,
+  rounded down; the lines are centred in the polygon and run edge to edge.
+  A camera calibrated to Pilot 2 carries `pilot2_footprint_per_m` (`across`,
+  `along`): its footprint per metre of height on the sphere (Matrice 4E and 4D:
+  1.417415 and 1.062653). Other cameras use sensor size over focal length.
+- The route starts at the line end nearest the takeoff reference point
+  (optional `takeoff_reference`; by default the mean of the polygon vertices to
+  6 decimals, the WPML `takeOffRefPoint` the plugin writes). The first and last
+  waypoints stop; all others are coordinated turns.
+- Photo interval is the along-track footprint times one minus the front overlap,
+  divided by the speed. Time is route length / speed + 1.5 s start hovers +
+  (0.3565 x speed - 2.5448) s per coordinated turn. Photos are time /
+  interval rounded up (`shoot_type: time`) or distance / spacing rounded up.
+- DJI Pilot 2 has no cross-hatch (double grid) for a 2D area route, so the
+  request has none.
+- Batteries (`statistics.batteries_needed`, a close estimate): the route is
+  split into what each battery flies, as Pilot 2 resumes after a swap. Each
+  battery climbs (5 m/s), flies from the launch point to its start or resume
+  point and back home at the route speed, and descends (4 m/s), within the
+  profile's usable battery time. The launch point is the optional `launch`
+  position, else the takeoff reference. `dji_route.battery_estimate` gives the
+  seconds per battery. Flight time stays the route only, as Pilot 2 shows it.
+  `battery_estimate.reachable_from_launch` says whether every battery can
+  fly from the launch point. When one battery cannot reach part of the route
+  and come back, it is false, `battery_seconds` is empty, `batteries_needed`
+  is the fewest batteries the route needs (route time over the usable
+  battery time, rounded up; clients show it as a minimum) and the warning
+  `launch_too_far` asks to take off closer for the later batteries. The route
+  stays exportable: Pilot 2 resumes after a swap from wherever the pilot takes
+  off. The same applies to linear and Smart Oblique routes.
+
+The result has the plan_2d shape (one flight, `photo_count_kind: "estimate"`)
+plus `capture.shoot_interval_s`, `statistics.batteries_needed` and a
+`dji_route` block (direction, line spacing and count, distance, duration,
+coordinated turns).
+
+A System route holds at most 4,000 waypoints. The line or pass count comes
+from the width and the spacing before anything is laid out (two waypoints a
+line; at least four a Smart Oblique line that crosses the area; at least one
+per centre line point a linear pass), so a route that cannot fit fails with
+`capacity_exceeded` without generating it. An automatic direction skips
+directions over the capacity.
+
+### Enterprise System linear routes (`plan_enterprise_strip`)
+
+`plan_enterprise_strip` returns the linear (corridor) route DJI Pilot 2 lays
+out itself (WPML `mappingStrip`). Measured from native Pilot 2 linear routes,
+it reproduces their waypoints to the millimetre.
+
+Request (contract 2): `operation: "plan_enterprise_strip"`, `centre_line` (two
+or more positions), `left_extend_m` and `right_extend_m` (the corridor width
+each side), an enterprise `drone_profile_id`, `profile_version`, `altitude_m`,
+`speed_m_s`, `side_overlap_ratio`, `capture` as for area routes, optional
+`finish_action` and `launch`.
+
+Rules:
+
+- Geometry, spacing and distance as for area routes, on Pilot 2's sphere.
+- Pass count is (left + right) / spacing rounded down, plus one; the passes are
+  centred on the line and the centre line itself is not flown.
+- Each pass is the centre line offset sideways. At a bend the inner side takes
+  the corner where the two offset lines meet; the outer side cuts the corner
+  square (two points, each d tan(deviation / 4) from the offset corner), and
+  two cut points closer than 5 m become the later one. Passes end level with
+  the line ends.
+- The inner joins take d tan(deviation / 2) of the segments either side of a
+  bend (d the widest pass on that side). A segment shorter than the joins at
+  its two ends would fold the passes back, so the request is refused with
+  `invalid_geometry` naming the bend (a near-reversal always is).
+- The route starts on the rightmost pass at the first vertex and flies the
+  passes back and forth from right to left. First and last waypoints stop.
+- Coordinated-turn damping is a third of the shorter neighbouring leg, up to
+  10 m. Time is route length / speed + 1.5 s + per turn
+  0.311 (v - min(v, sqrt(2.95 r))) - (2 d - r dev) / v, with damping d,
+  deviation dev and r = d / tan(dev / 2).
+
+The result has the area-route shape with `mapping_style: "corridor"` and a
+`dji_route` block (pass spacing, count and offsets, extends, distance,
+duration, battery estimate).
+
+### Enterprise System Smart Oblique routes (`plan_enterprise_oblique`)
+
+`plan_enterprise_oblique` returns the Smart Oblique area route DJI Pilot 2 lays
+out itself (WPML `mapping2d` with `smartObliqueEnable` 1): one grid while the
+gimbal cycles through up to five views, nadir and four obliques (forward and
+backward, 45 degrees to each side). Measured from 32 native Pilot 2 Smart
+Oblique routes.
+
+Request: the `plan_enterprise_area` request with `operation:
+"plan_enterprise_oblique"` and `gimbal_pitch_deg` (the oblique pitch, -80 to
+-45; Pilot 2 shows it as 10 to 45 degrees from vertical). `capture.shoot_type` is ignored: the views shoot on their own cycle.
+
+Rules:
+
+- Geometry, spacing and distance as for area routes, on Pilot 2's sphere.
+- Views: nadir (-90, 0); forward (pitch, -45 and +45); backward
+  (max(-125, -180 - pitch), -45 and +45), as Pilot 2 writes them. A view is on
+  while its ground point, 0.70711 x height / tan|pitch| + 1.6 m forward or
+  back and as far to the side, lies inside the polygon grown by 2 m.
+- Lines are centred on the polygon across the direction at the nadir spacing;
+  their count covers the width plus, each side, 0.698 x height / tan|pitch|
+  less 0.184 x the line spacing.
+  Each line covers the union of its views, split where a view switches on or
+  off (pieces under 3 m join the one before), with 30 m lead-in and lead-out.
+- Each piece flies at min(route speed, photo spacing / (0.6 s x views)); each
+  view holds 0.6 s, and when the route speed caps the pace the last view
+  takes the rest of the cycle.
+- Start, reverse and takeoff reference as for area routes. Time is each leg
+  at its speed + 1.5 s + the linear-route turn term + -0.0688 x (speed change)^2
+  / faster speed at each speed change. Photos: for each piece, views x
+  length / photo spacing rounded up, summed (as Pilot 2 counts them).
+- Two values are fitted: the 1.6 m extra oblique offset (0.1 to 6 m on native
+  routes, so lines can sit a few metres off Pilot 2's), and the line count
+  (a borderline area can get one line more than Pilot 2, never fewer on the
+  measured routes).
+
+Each waypoint row adds `speed_m_s` and `oblique_views` (the views from it to
+the next waypoint: `view`, `pitch_deg`, `yaw_deg`, `stay_s`, or null). The
+`dji_route` block adds `gimbal_pitch_deg`.
+
+### Full-auto flight time (all drones)
+
+Full auto stops at every photo waypoint. From engine 2.4.0 every full-auto
+plan (`plan_2d`, `plan_oblique`, `plan_corridor`, `plan_orbit`,
+`plan_panorama`) and `statistics.mission_statistics` time it per leg instead
+of adding 2.5 s (or the camera interval) per photo waypoint: a leg of length d
+at speed v takes d / v + v / 3.8 s, or 2 x sqrt(d / 3.8) s when it is too short
+to reach v, plus 1.7 s for the stop, and never less than the camera's shot
+interval, nor than 5.85 s together with the point's hover (orbit ring starts,
+panorama points, oblique pass starts). `capture_allowance_seconds` is what that
+adds to d / v; hovers count as before, and splitting uses the same time.
+`mission_statistics` takes the legs as equal (route distance / (photos - 1)).
+
+The rule was measured on DJI Pilot 2's own estimates for Matrice 4E waypoint
+missions (5 to 21 m/s, within 2 %); the 5.85 s minimum on orbits and a
+panorama with 2 to 19 m legs (within 1.5 %). DJI Fly stores no estimate, so consumer
+drones use the same rule until timed flights confirm it. It replaces the
+former allowance, which ignored speeding up and braking and ran up to 44 %
+short. Semi-auto results are unchanged; full-auto times, battery counts and
+splits change.
+
+Replays: `plan_2d`, `plan_corridor`, `plan_orbit`, `plan_panorama` and
+`plan_oblique` take an optional `engine_version` keyword. A saved result from
+an engine before 2.4.0 replays with that engine's rules (the flat 2.5 s per
+photo waypoint, and oblique flights per pass), so it still matches its saved
+result exactly.
+
+An enterprise profile (`category: "enterprise"`) takes up to 2,000 waypoints
+per flight in `split.max_waypoints_per_flight` for every operation, as DJI
+Pilot 2 flies much longer waypoint missions than DJI Fly's 200.
 
 ## Ownership
 

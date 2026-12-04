@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from flypath_engine import PlanningError, plan_2d  # noqa: E402
+from flypath_engine.flight_accounting import WaypointStops, stop_seconds  # noqa: E402
 from flypath_engine.measurements import route_distance_m  # noqa: E402
 
 
@@ -184,10 +185,12 @@ def test_two_flight_boundary_minimizes_the_worst_known_time():
     assert len(result["flights"]) == 2
     points = [waypoint["position"] for waypoint in result["route"]["waypoints"]]
     interval = result["capture"]["profile_interval_s"]
-    allowance = max(2.5, interval)
+    stops = WaypointStops(request["speed_m_s"], interval)
+    edges = [route_distance_m(points[index:index + 2]) for index in range(len(points) - 1)]
 
     def seconds(start, end):
-        return route_distance_m(points[start:end + 1]) / request["speed_m_s"] + (end - start + 1) * allowance + 3
+        return (route_distance_m(points[start:end + 1]) / request["speed_m_s"]
+                + stop_seconds(stops, edges, start, end) + 3)
 
     legal_worst = [max(seconds(0, seam), seconds(seam, len(points) - 1))
                    for seam in range(1, len(points) - 1)]
@@ -261,8 +264,10 @@ def test_profile_interval_and_per_flight_locations_are_authoritative():
     interval_request["drone_profile_id"] = "air3s"
     interval_result = plan_2d(interval_request)
     assert interval_result["capture"]["profile_interval_s"] == 5
+    # Every leg waits for the 5 s shot interval at least.
     assert all(
-        flight["capture_allowance_seconds"] == flight["photo_count"] * 5
+        flight["capture_allowance_seconds"]
+        >= (flight["waypoint_count"] - 1) * 5 - flight["route_distance_m"] / interval_request["speed_m_s"] - 1e-6
         for flight in interval_result["flights"]
     )
     overridden = copy.deepcopy(interval_request)

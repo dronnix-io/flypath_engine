@@ -40,6 +40,65 @@ def test_shared_drone_profiles():
     assert drone_profile("mini3pro")[1]["camera"]["focal_length_mm"] == 6.9
 
 
+def test_enterprise_sensor_profiles():
+    profiles = load_drone_profiles()
+    for name, profile in profiles.items():
+        sensors = profile.get("sensors")
+        if not sensors:
+            continue
+        # The default camera is the first sensor, so clients that only read
+        # "camera" (the website) plan with the drone's default sensor.
+        first = {k: v for k, v in sensors[0].items() if k not in ("name", "code", "max_speed_ms")}
+        assert first == profile["camera"], name
+        for sensor in sensors:
+            assert sensor["name"] and sensor["code"] and sensor["image_format"], name
+
+    name, m4t = drone_profile("matrice4t")
+    assert name == "DJI Matrice 4T"
+    assert m4t["camera"]["image_width_px"] == 8064
+    assert (m4t["aircraft"]["drone_enum"], m4t["camera"]["payload_enum"]) == (99, 89)
+
+    name, ir = drone_profile("matrice4t-ir")
+    assert name == "DJI Matrice 4T"
+    assert ir["sensor"] == "IR"
+    assert (ir["camera"]["image_width_px"], ir["camera"]["image_format"]) == (640, "ir")
+    assert "code" not in ir["camera"] and "name" not in ir["camera"]
+    assert ir["aircraft"]["max_speed_ms"] == 7.2      # capped by the thermal sensor
+
+    assert drone_profile("matrice4t-wide")[1]["aircraft"]["max_speed_ms"] == 21.0
+    assert drone_profile("matrice4e")[1]["camera"]["payload_enum"] == 88
+    assert drone_profile("mavic3m-rgb-ms")[1]["camera"]["payload_sub_enum"] == 3
+
+# DJI WPML codes: (drone enum, drone sub enum, payload enum) per drone code.
+DJI_ENTERPRISE_CODES = {
+    "matrice4d": (100, 0, 98), "matrice4td": (100, 0, 99),
+    "mavic3e": (77, 0, 66), "mavic3t": (77, 1, 67),
+    "matrice3d": (91, 0, 80), "matrice3td": (91, 1, 81),
+    "matrice30": (67, 0, 52), "matrice30t": (67, 1, 53),
+}
+
+
+def test_more_enterprise_drones():
+    for code, expected in DJI_ENTERPRISE_CODES.items():
+        name, profile = drone_profile(code)
+        assert profile["category"] == "enterprise", name
+        codes = (profile["aircraft"]["drone_enum"], profile["aircraft"]["drone_sub_enum"],
+                 profile["camera"]["payload_enum"])
+        assert codes == expected, name
+        for sensor in profile.get("sensors", ()):
+            assert sensor["payload_enum"] == expected[2], (name, sensor["name"])
+            assert drone_profile(sensor["code"])[0] == name
+    thermal = [code for code in DJI_ENTERPRISE_CODES if drone_profile(code)[1].get("sensors")]
+    assert thermal == ["matrice4td", "mavic3t", "matrice3td", "matrice30t"]
+    assert drone_profile("matrice4td-ir")[1]["aircraft"]["max_speed_ms"] == 7.2
+    assert drone_profile("matrice30t-wide-ir")[1]["camera"]["image_format"] == "wide,ir"
+
+
+
 if __name__ == "__main__":
     test_shared_drone_profiles()
     print("PASS  test_shared_drone_profiles")
+    test_enterprise_sensor_profiles()
+    print("PASS  test_enterprise_sensor_profiles")
+    test_more_enterprise_drones()
+    print("PASS  test_more_enterprise_drones")

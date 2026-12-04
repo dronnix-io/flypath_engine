@@ -1,0 +1,47 @@
+{
+  "_note": "One area saved in DJI Pilot 2 (RC Plus 2, Matrice 4E, 2026) as Smart Oblique routes at each angle; only the line counts are kept. Longitudes are shifted by +114 degrees.",
+  "settings": {
+    "altitude_m": 100.0,
+    "speed_m_s": 5.0,
+    "direction_deg": 0,
+    "side_overlap_ratio": 0.7,
+    "front_overlap_ratio": 0.7
+  },
+  "exterior": [
+    {
+      "latitude_deg": 51.192699092,
+      "longitude_deg": -0.471964087
+    },
+    {
+      "latitude_deg": 51.192699092,
+      "longitude_deg": -0.469164397
+    },
+    {
+      "latitude_deg": 51.191239627,
+      "longitude_deg": -0.468874596
+    },
+    {
+      "latitude_deg": 51.190217973,
+      "longitude_deg": -0.469769875
+    },
+    {
+      "latitude_deg": 51.190260137,
+      "longitude_deg": -0.472538514
+    },
+    {
+      "latitude_deg": 51.191479631,
+      "longitude_deg": -0.472828316
+    }
+  ],
+  "takeoff_reference": {
+    "latitude_deg": 51.191433,
+    "longitude_deg": -0.470857
+  },
+  "pilot2_line_counts": {
+    "-45": 10,
+    "-60": 9,
+    "-70": 8,
+    "-75": 7,
+    "-80": 7
+  }
+}

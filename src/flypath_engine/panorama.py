@@ -29,10 +29,11 @@ from shapely.geometry import Point
 
 from . import grid
 from .measurements import _WGS84, route_distance_m, survey_area_m2
-from .flight_accounting import flight_record, mission_statistics
+from .flight_accounting import WaypointStops, flight_record, mission_statistics, stop_allowance, stop_seconds
 from .orbit import FINISH_ACTIONS, _recovery, _signed_degrees
 from .planning import (
-    CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT, PlanningError,
+    CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_WAYPOINT_LIMIT, PlanningError, replay_version,
+    waypoint_limit_cap,
     _ensure_finite_json, _integer, _issue, _keys, _number, _optional_bool,
     _position, _validate_area, _version,
 )
@@ -55,7 +56,7 @@ ROW_SETTLE_S = 2.0               # longer where the camera tilts to a new row
 
 
 @versioned
-def plan_panorama(request):
+def plan_panorama(request, *, engine_version=None):
     """Return one deterministic, JSON-compatible panorama planning result."""
     if not isinstance(request, dict):
         raise PlanningError("invalid_request", "Planning request must be an object.")
@@ -114,7 +115,7 @@ def plan_panorama(request):
         raise PlanningError("invalid_split", "split must be an object.", "split")
     _keys(split, {"max_waypoints_per_flight"}, "split")
     waypoint_limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight",
-                              minimum=2, maximum=MAX_WAYPOINT_LIMIT)
+                              minimum=2, maximum=waypoint_limit_cap(profile))
 
     capture = request.get("capture")
     if not isinstance(capture, dict) or capture.get("mode") != "full_auto":
@@ -223,7 +224,17 @@ def plan_panorama(request):
     usable_seconds = _number(aircraft.get("battery_safe_min"), "drone_profile.aircraft.battery_safe_min",
                              minimum=0, exclusive=True) * 60
     common = {"speed": speed, "mode": "full_auto", "usable_seconds": usable_seconds}
+    allowance = stop_allowance(speed, interval, replay_version(engine_version))
+    if not isinstance(allowance, (int, float)):
+        # Every waypoint hovers (counted by _panorama_flight); that time is
+        # part of the point's minimum.
+        hovers = {}
+        for action in actions:
+            if action["type"] == "hover":
+                hovers[action["waypoint_index"]] = hovers.get(action["waypoint_index"], 0.0) + action["duration_s"]
+        allowance = WaypointStops(allowance.speed, allowance.interval, hovers=hovers)
     route = {"waypoints": waypoints, "actions": actions, "edges": edges, "interval": interval,
+             "allowance": allowance,
              "finish_action": finish_action, "common": common}
 
     def flight(index, first, last):
@@ -260,7 +271,7 @@ def plan_panorama(request):
     first_row = rows[0]
     result = {
         "contract_version": CONTRACT_VERSION,
-        "engine_version": ENGINE_VERSION,
+        "engine_version": engine_version or ENGINE_VERSION,
         "profile_version": PROFILE_VERSION,
         "operation": "plan_panorama",
         "mapping_style": "panorama",
@@ -361,7 +372,7 @@ def _panorama_flight(index, start, end, route):
     # plain sums differ in the last digits between Python versions.
     common = route["common"]
     return flight_record(index, start, end, actions, math.fsum(route["edges"][start:end]), None,
-                         recovery, photos, photos * max(2.5, route["interval"]), hover_seconds,
+                         recovery, photos, stop_seconds(route["allowance"], route["edges"], start, end), hover_seconds,
                          common["speed"], common["usable_seconds"], common["mode"])
 
 

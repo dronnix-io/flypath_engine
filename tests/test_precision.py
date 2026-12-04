@@ -116,10 +116,12 @@ def fingerprint(result):
 
 
 def test_platform_fingerprints():
+    # Saved results from engines before 2.4.0 must replay exactly: the plugin
+    # re-plans a saved mission with the engine version it records.
     expected = json.loads((ROOT / 'tests/fixtures/contract-2-fingerprints.json').read_text())
     for name, request in requests():
         saved = deepcopy(request)
-        result = PLANNERS[request['operation']](request)
+        result = PLANNERS[request['operation']](request, engine_version='2.3.0')
         assert request == saved, name
         assert result['contract_version'] == 2, name
         assert fingerprint(result) == expected[name], name

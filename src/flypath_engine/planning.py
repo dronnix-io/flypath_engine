@@ -3,16 +3,21 @@
 import math
 
 from . import grid
-from .flight_accounting import flight_record, mission_statistics
+from .flight_accounting import (
+    REPLAY_ENGINE_VERSIONS, flight_record, mission_statistics, stop_allowance,
+    stop_seconds, stop_table,
+)
 from .measurements import route_distance_m, survey_area_m2
 from .profiles import PROFILE_VERSION, drone_profile
 from .precision import versioned
 
 
 CONTRACT_VERSION = 1
-ENGINE_VERSION = "2.3.0"
+ENGINE_VERSION = "2.4.0"
 DIRECTION_CONVENTION = "plugin_grid_ccw_from_north"
 MAX_WAYPOINT_LIMIT = 200
+# DJI Pilot 2 (enterprise drones) takes much longer waypoint missions.
+MAX_ENTERPRISE_WAYPOINT_LIMIT = 2_000
 MAX_ROUTE_WAYPOINTS = 40 * (MAX_WAYPOINT_LIMIT - 1) + 1
 MAX_ALTITUDE_M = 500
 MAX_MARGIN_M = 1_000
@@ -35,7 +40,7 @@ class PlanningError(ValueError):
 
 
 @versioned
-def plan_2d(request):
+def plan_2d(request, *, engine_version=None):
     """Return one deterministic, JSON-compatible 2D planning result."""
     if not isinstance(request, dict):
         raise PlanningError("invalid_request", "Planning request must be an object.")
@@ -88,7 +93,8 @@ def plan_2d(request):
         raise PlanningError("invalid_split", "split.enabled must be a boolean.", "split.enabled")
     _keys(split, {"enabled", "requested_flights", "max_waypoints_per_flight"}, "split")
     requested_flights = _integer(split.get("requested_flights", 1), "split.requested_flights", minimum=1)
-    waypoint_limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight", minimum=2, maximum=MAX_WAYPOINT_LIMIT)
+    waypoint_limit = _integer(split.get("max_waypoints_per_flight"), "split.max_waypoints_per_flight", minimum=2,
+                              maximum=waypoint_limit_cap(profile))
     finish_action = request.get("finish_action", "return_to_home")
     if finish_action not in ("return_to_home", "return_to_first_waypoint", "hover", "land"):
         raise PlanningError("invalid_finish_action", "Finish action is not supported.", "finish_action")
@@ -183,7 +189,7 @@ def plan_2d(request):
         raise PlanningError("too_many_requested_flights", "requested_flights exceeds the available route edges.", "split.requested_flights")
     per_flight_locations = locations is not None and locations[0] == "per_flight"
     usable_seconds = _number(aircraft.get("battery_safe_min"), "drone_profile.aircraft.battery_safe_min", minimum=0, exclusive=True) * 60
-    photo_allowance = max(2.5, interval)
+    photo_allowance = stop_allowance(speed, interval, replay_version(engine_version))
     edges = _edge_distances(points)
 
     minimum_by_waypoints = math.ceil((len(points) - 1) / (waypoint_limit - 1)) if len(points) > 1 else 1
@@ -243,7 +249,7 @@ def plan_2d(request):
 
     result = {
         "contract_version": CONTRACT_VERSION,
-        "engine_version": ENGINE_VERSION,
+        "engine_version": engine_version or ENGINE_VERSION,
         "profile_version": PROFILE_VERSION,
         "drone_profile_id": profile_id,
         "drone_profile_name": profile_name,
@@ -264,6 +270,19 @@ def plan_2d(request):
     }
     _ensure_finite_json(result)
     return result
+
+
+def replay_version(engine_version):
+    """Check a replay's engine version: None plans with the current rules."""
+    if engine_version not in (None, *REPLAY_ENGINE_VERSIONS):
+        raise PlanningError("unsupported_version", "Requested engine version is not available.", "engine_version")
+    return engine_version
+
+
+def waypoint_limit_cap(profile):
+    """The most waypoints one flight may take: 200 in DJI Fly, 2,000 for an
+    enterprise drone in DJI Pilot 2."""
+    return MAX_ENTERPRISE_WAYPOINT_LIMIT if profile.get("category") == "enterprise" else MAX_WAYPOINT_LIMIT
 
 
 def _route_metadata(points, strips):
@@ -295,6 +314,7 @@ def _balanced_boundaries(points, edges, count, limit, speed, mode, photo_allowan
     prefix = [0.0]
     for distance in edges:
         prefix.append(prefix[-1] + distance)
+    stops = stop_table(photo_allowance, edges) if mode == "full_auto" else None
     location_costs = []
     first_waypoint_recovery = {}
     for flight_index in range(count):
@@ -320,8 +340,11 @@ def _balanced_boundaries(points, edges, count, limit, speed, mode, photo_allowan
             for end in range(min_end, max_end + 1):
                 seconds = (prefix[end] - prefix[start]) / speed
                 if mode == "full_auto":
-                    seconds += (end - start + 1) * photo_allowance + 3
+                    seconds += ((end - start + 1) * photo_allowance if stops is None
+                                else stops[end] - stops[start]) + 3
                 outbound, recovery = location_costs[used]
+                if seconds + outbound[start] > budget:
+                    break        # a later end only flies further
                 seconds += outbound[start] + recovery[end]
                 if finish_action == "return_to_first_waypoint":
                     pair = (start, end)
@@ -353,6 +376,7 @@ def _balanced_boundaries_solver(points, edges, limit, speed, mode, photo_allowan
     prefix = [0.0]
     for distance in edges:
         prefix.append(prefix[-1] + distance)
+    stops = stop_table(photo_allowance, edges) if mode == "full_auto" else None
     current = {0: (0.0, None)}
     solutions = [None]
     first_waypoint_recovery = {}
@@ -384,7 +408,10 @@ def _balanced_boundaries_solver(points, edges, limit, speed, mode, photo_allowan
                 for end in range(min_end, max_end + 1):
                     seconds = (prefix[end] - prefix[start]) / speed
                     if mode == "full_auto":
-                        seconds += (end - start + 1) * photo_allowance + 3
+                        seconds += ((end - start + 1) * photo_allowance if stops is None
+                                    else stops[end] - stops[start]) + 3
+                    if seconds + outbound[start] > budget:
+                        break    # a later end only flies further
                     seconds += outbound[start] + recovery[end]
                     if finish_action == "return_to_first_waypoint":
                         pair = (start, end)
@@ -413,7 +440,7 @@ def _balanced_boundaries_solver(points, edges, limit, speed, mode, photo_allowan
 def _segment_seconds(edges, start, end, speed, mode, photo_allowance):
     seconds = sum(edges[start:end]) / speed
     if mode == "full_auto":
-        seconds += (end - start + 1) * photo_allowance + 3
+        seconds += stop_seconds(photo_allowance, edges, start, end) + 3
     return seconds
 
 
@@ -428,7 +455,7 @@ def _flight_result(index, start, end, points, edges, speed, mode, interval, phot
         recovery = _distance(points[end], points[start])
     else:
         recovery = _distance(points[end], home) if recovery_required and home else (0.0 if not recovery_required else None)
-    capture_seconds = (end - start + 1) * photo_allowance if mode == "full_auto" else 0.0
+    capture_seconds = stop_seconds(photo_allowance, edges, start, end) if mode == "full_auto" else 0.0
     startup_seconds = 3.0 if mode == "full_auto" else 0.0
     if mode == "full_auto":
         actions = []

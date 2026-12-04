@@ -1,0 +1,256 @@
+{
+ "_note": "A DJI Pilot 2 linear route built and saved by Pilot 2 on an RC Plus 2 (Matrice 4E). Longitudes are shifted; distances are unchanged.",
+ "settings": {
+  "altitude_m": 120.0,
+  "speed_m_s": 12.6999998092651,
+  "side_overlap_ratio": 0.9,
+  "front_overlap_ratio": 0.9,
+  "shoot_type": "distance",
+  "left_extend_m": 50.0,
+  "right_extend_m": 50.0
+ },
+ "centre_line": [
+  {
+   "latitude_deg": 51.2019948841098,
+   "longitude_deg": 1.406913669733
+  },
+  {
+   "latitude_deg": 51.2026074561556,
+   "longitude_deg": 1.410001967388
+  },
+  {
+   "latitude_deg": 51.2036391376629,
+   "longitude_deg": 1.406982299709
+  },
+  {
+   "latitude_deg": 51.202091606765,
+   "longitude_deg": 1.404803334739
+  },
+  {
+   "latitude_deg": 51.2013036087307,
+   "longitude_deg": 1.403475447584
+  }
+ ],
+ "pilot2": {
+  "waypoints": [
+   {
+    "latitude_deg": 51.2016303056169,
+    "longitude_deg": 1.407097879053,
+    "damping_m": 0.0,
+    "turn": "toPointAndStopWithDiscontinuityCurvature"
+   },
+   {
+    "latitude_deg": 51.2023191353791,
+    "longitude_deg": 1.41057066913,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2028222079795,
+    "longitude_deg": 1.410648263654,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2040389770677,
+    "longitude_deg": 1.407086875636,
+    "damping_m": 9.92485137082258,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2039925297041,
+    "longitude_deg": 1.406665983161,
+    "damping_m": 9.92485137082258,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2023574617155,
+    "longitude_deg": 1.404363772004,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2015812591968,
+    "longitude_deg": 1.40305576954,
+    "damping_m": 5.66965039711131,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2014701991905,
+    "longitude_deg": 1.403223641364,
+    "damping_m": 5.66965039711131,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2022511199328,
+    "longitude_deg": 1.404539597707,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2038511729899,
+    "longitude_deg": 1.406792510363,
+    "damping_m": 5.95491082447351,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2038790413169,
+    "longitude_deg": 1.407045045048,
+    "damping_m": 5.95491082447351,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2027363076771,
+    "longitude_deg": 1.410389744425,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2024344640205,
+    "longitude_deg": 1.410343189288,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2017761370488,
+    "longitude_deg": 1.407024195675,
+    "damping_m": 5.66965039439256,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2019219684343,
+    "longitude_deg": 1.40695051183,
+    "damping_m": 5.66965039439256,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2025497922208,
+    "longitude_deg": 1.410115708306,
+    "damping_m": 3.74664962401809,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2026504068052,
+    "longitude_deg": 1.410131226159,
+    "damping_m": 3.74664962401809,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2037191055512,
+    "longitude_deg": 1.40700321475,
+    "damping_m": 1.98497027493983,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2037098161392,
+    "longitude_deg": 1.406919036788,
+    "damping_m": 1.98497027493983,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2021447778867,
+    "longitude_deg": 1.404715422598,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.201359138944,
+    "longitude_deg": 1.40339151238,
+    "damping_m": 5.66965039386333,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2012480784573,
+    "longitude_deg": 1.403559382586,
+    "damping_m": 5.66965039386333,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2020397231007,
+    "longitude_deg": 1.404893059463,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2035427697426,
+    "longitude_deg": 1.407009389392,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.202626218299,
+    "longitude_deg": 1.409692088543,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2020677997737,
+    "longitude_deg": 1.406876827519,
+    "damping_m": 5.66965039373056,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2022136310667,
+    "longitude_deg": 1.406803142742,
+    "damping_m": 5.66965039373056,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2026637401304,
+    "longitude_deg": 1.409072330095,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2033500338831,
+    "longitude_deg": 1.407063568417,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2019285511794,
+    "longitude_deg": 1.405061101293,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2011370177304,
+    "longitude_deg": 1.403727251982,
+    "damping_m": 5.66965039728581,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2010259567633,
+    "longitude_deg": 1.403895120569,
+    "damping_m": 5.66965039728581,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2018321877577,
+    "longitude_deg": 1.405251956336,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2031572979988,
+    "longitude_deg": 1.407117746989,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2027012586881,
+    "longitude_deg": 1.408452570637,
+    "damping_m": 10.0,
+    "turn": "coordinateTurn"
+   },
+   {
+    "latitude_deg": 51.2023594623134,
+    "longitude_deg": 1.406729457498,
+    "damping_m": 0.0,
+    "turn": "toPointAndStopWithDiscontinuityCurvature"
+   }
+  ],
+  "distance_m": 4846.4970703125,
+  "duration_s": 439.765747070312
+ }
+}
