@@ -604,7 +604,9 @@ Engine release `v2.4.1` corrects the DJI Matrice 4T Wide camera
 and its footprint is calibrated to a route Pilot 2 created itself
 (`pilot2_footprint_per_m` 1.43388 across and 1.07578 along). Line and photo
 spacing change by about 0.1 percent; the IR and Wide + IR sensors are
-unchanged. `profile_version` and the contract are unchanged. Results saved by
+unchanged. The Wide camera now writes payload sub code 0, as Pilot 2's own
+Wide routes do; with sub 2 Pilot 2 rebuilt a Wide route with the thermal
+footprint. IR and Wide + IR keep sub 2. `profile_version` and the contract are unchanged. Results saved by
 v2.4.0 replay as before, and v2.4.1 plans full auto with the same stop rule as
 v2.4.0.
 

@@ -72,6 +72,14 @@ def test_ir_and_combined_sensors_keep_their_thermal_camera():
         assert "pilot2_footprint_per_m" not in camera
 
 
+def test_only_the_thermal_sensors_use_payload_sub_code_2():
+    # Pilot 2 lays a route out by the payload sub code, not the lens list: a
+    # Wide route marked sub 2 was rebuilt with the thermal footprint.
+    expected = {"matrice4t": 0, "matrice4t-wide": 0, "matrice4t-ir": 2, "matrice4t-wide-ir": 2}
+    for code, sub in expected.items():
+        assert drone_profile(code)[1]["camera"]["payload_sub_enum"] == sub, code
+
+
 def test_engine_2_4_1_plans_with_the_stop_rule():
     assert result_version() == "2.4.1"
     assert not legacy_engine("2.4.1") and not legacy_engine("2.4.0") and not legacy_engine(None)
