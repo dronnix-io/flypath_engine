@@ -1,0 +1,159 @@
+{
+ "_note": "A DJI Pilot 2 area route created and saved by Pilot 2 on an RC Plus 2 (Matrice 4T, Wide lens, Elevation Optimization on: its route ends with one extra diagonal pass that FlyPath does not plan). Pilot 2 showed GSD 3.56 cm/px and 281 photos. Longitudes are shifted; distances are unchanged.",
+ "settings": {
+  "altitude_m": 100.0,
+  "speed_m_s": 5.0,
+  "side_overlap_ratio": 0.7,
+  "front_overlap_ratio": 0.7,
+  "direction_deg": 257.0,
+  "margin_m": 0.0,
+  "shoot_type": "time"
+ },
+ "exterior": [
+  {
+   "longitude_deg": -0.1521260701,
+   "latitude_deg": 51.0811747885802
+  },
+  {
+   "longitude_deg": -0.1433230051,
+   "latitude_deg": 51.0811165937145
+  },
+  {
+   "longitude_deg": -0.1418712707,
+   "latitude_deg": 51.0769554592588
+  },
+  {
+   "longitude_deg": -0.1511452531,
+   "latitude_deg": 51.0756134358948
+  }
+ ],
+ "pilot2": {
+  "waypoints": [
+   {
+    "longitude_deg": -0.1520792118,
+    "latitude_deg": 51.0809091237685
+   },
+   {
+    "longitude_deg": -0.1503289386,
+    "latitude_deg": 51.0811629623004
+   },
+   {
+    "longitude_deg": -0.1520109307,
+    "latitude_deg": 51.080521995964
+   },
+   {
+    "longitude_deg": -0.1477101535,
+    "latitude_deg": 51.0811456796744
+   },
+   {
+    "longitude_deg": -0.1450913704,
+    "latitude_deg": 51.081128338544
+   },
+   {
+    "longitude_deg": -0.1519426508,
+    "latitude_deg": 51.0801348681197
+   },
+   {
+    "longitude_deg": -0.151874372,
+    "latitude_deg": 51.0797477402356
+   },
+   {
+    "longitude_deg": -0.143280194,
+    "latitude_deg": 51.0809938741154
+   },
+   {
+    "longitude_deg": -0.1431483399,
+    "latitude_deg": 51.0806159672195
+   },
+   {
+    "longitude_deg": -0.1518060944,
+    "latitude_deg": 51.0793606123116
+   },
+   {
+    "longitude_deg": -0.1517378179,
+    "latitude_deg": 51.0789734843478
+   },
+   {
+    "longitude_deg": -0.1430164879,
+    "latitude_deg": 51.0802380601753
+   },
+   {
+    "longitude_deg": -0.142884638,
+    "latitude_deg": 51.0798601529828
+   },
+   {
+    "longitude_deg": -0.1516695426,
+    "latitude_deg": 51.0785863563441
+   },
+   {
+    "longitude_deg": -0.1516012683,
+    "latitude_deg": 51.0781992283006
+   },
+   {
+    "longitude_deg": -0.1427527903,
+    "latitude_deg": 51.0794822456419
+   },
+   {
+    "longitude_deg": -0.1426209448,
+    "latitude_deg": 51.0791043381526
+   },
+   {
+    "longitude_deg": -0.1515329953,
+    "latitude_deg": 51.0778121002171
+   },
+   {
+    "longitude_deg": -0.1514647234,
+    "latitude_deg": 51.0774249720937
+   },
+   {
+    "longitude_deg": -0.1424891014,
+    "latitude_deg": 51.0787264305149
+   },
+   {
+    "longitude_deg": -0.1423572602,
+    "latitude_deg": 51.0783485227289
+   },
+   {
+    "longitude_deg": -0.1513964526,
+    "latitude_deg": 51.0770378439304
+   },
+   {
+    "longitude_deg": -0.1513281829,
+    "latitude_deg": 51.0766507157271
+   },
+   {
+    "longitude_deg": -0.1422254211,
+    "latitude_deg": 51.0779706147944
+   },
+   {
+    "longitude_deg": -0.1420935842,
+    "latitude_deg": 51.0775927067115
+   },
+   {
+    "longitude_deg": -0.1512599144,
+    "latitude_deg": 51.0762635874838
+   },
+   {
+    "longitude_deg": -0.1511916471,
+    "latitude_deg": 51.0758764592006
+   },
+   {
+    "longitude_deg": -0.1419645389,
+    "latitude_deg": 51.0772143941152
+   },
+   {
+    "longitude_deg": -0.1419617494,
+    "latitude_deg": 51.0772147984802
+   },
+   {
+    "longitude_deg": -0.1473154196,
+    "latitude_deg": 51.0786641735386
+   }
+  ],
+  "distance_m": 9156.0419921875,
+  "duration_s": 1815.47619628906,
+  "shoot_interval_s": 6.45467948913574,
+  "photo_count": 281,
+  "gsd_cm": 3.56
+ }
+}

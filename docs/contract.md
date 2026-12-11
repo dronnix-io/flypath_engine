@@ -596,6 +596,20 @@ An enterprise profile (`category: "enterprise"`) takes up to 2,000 waypoints
 per flight in `split.max_waypoints_per_flight` for every operation, as DJI
 Pilot 2 flies much longer waypoint missions than DJI Fly's 200.
 
+## Engine v2.4.1
+
+Engine release `v2.4.1` corrects the DJI Matrice 4T Wide camera
+(`matrice4t` and `matrice4t-wide`). DJI Pilot 2 maps with 12 MP photos
+(4032 x 3024) from its 48 MP sensor, so the Wide GSD is 3.56 cm/px at 100 m,
+and its footprint is calibrated to a route Pilot 2 created itself
+(`pilot2_footprint_per_m` 1.43388 across and 1.07578 along). Line and photo
+spacing change by about 0.1 percent; the IR and Wide + IR sensors are
+unchanged. The Wide camera now writes payload sub code 0, as Pilot 2's own
+Wide routes do; with sub 2 Pilot 2 rebuilt a Wide route with the thermal
+footprint. IR and Wide + IR keep sub 2. `profile_version` and the contract are unchanged. Results saved by
+v2.4.0 replay as before, and v2.4.1 plans full auto with the same stop rule as
+v2.4.0.
+
 ## Ownership
 
 The shared Python core owns coordinate normalization, direction, 2D, Corridor,
