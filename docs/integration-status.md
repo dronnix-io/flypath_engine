@@ -1,5 +1,11 @@
 # Shared planning integration status
 
+## 2.5.0 DJI export
+
+Both adapters use `flypath_engine.wpml` for consumer and enterprise XML
+and KMZ assembly. The planning contract retains 2.4.1 replay. Controller
+verification is separate from tests of the generated archives.
+
 ## 2.3.0 Corridor integration
 
 Both consumers now adapt `plan_corridor` for new routes, including capture,

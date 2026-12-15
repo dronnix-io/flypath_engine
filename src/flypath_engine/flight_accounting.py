@@ -77,9 +77,9 @@ class WaypointStops:
 # longer) per photo waypoint. Their saved results replay with that rule.
 LEGACY_STOP_S = 2.5
 REPLAY_ENGINE_VERSIONS = ("0.4.0", "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.4.1",
-                          "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0", "2.4.1")
+                          "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0", "2.4.1", "2.5.0")
 # Engines that plan with the per-leg stop rule.
-STOP_RULE_ENGINE_VERSIONS = ("2.4.0", "2.4.1")
+STOP_RULE_ENGINE_VERSIONS = ("2.4.0", "2.4.1", "2.5.0")
 
 
 def legacy_engine(engine_version):
