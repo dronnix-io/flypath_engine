@@ -618,8 +618,10 @@ splitting, photo actions, geographic measurements, estimates, and planning
 warnings.
 
 The website and plugin own UI state, map drawing, persistence, sync,
-authentication, and KMZ serialization. KMZ writers serialize core decisions;
-they do not recalculate routes, splits, photo actions, or estimates.
+authentication, flight preparation, and file delivery. From engine 2.5.0,
+the separate [WPML export API](../README.md#dji-mission-export) serializes
+a prepared flight to KMZ bytes. The writers consume planning decisions and
+do not recalculate routes, splits, photo actions, or estimates.
 
 ## Errors
 
