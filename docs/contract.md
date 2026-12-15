@@ -620,9 +620,23 @@ photos (4032 x 3024), GSD 3.56 cm/px at 100 m, the same
 a 4TD Wide route with the thermal footprint, as it did on the Matrice 4T. IR
 and Wide + IR keep sub 2. The Matrice 4TD writes drone sub code 1, as Pilot 2
 does when it saves a 4TD route; the Matrice 4D keeps 0. Matrice 4D and 4TD
-IR area routes match the lines Pilot 2 lays out itself. `profile_version` and
-the contract are unchanged, results saved by earlier contract 2 engines replay
-as before, and v2.4.2 plans full auto with the same stop rule as v2.4.0.
+IR area routes match the lines Pilot 2 lays out itself.
+
+The same release brings the Mavic 3E, 3T, 3M and Matrice 3D, 3TD, 30, 30T in
+line with Pilot 2 on the RC Plus 2, which opened their System and Waypoint
+routes and kept their drone and payload codes. The Mavic 3E, Matrice 3D and
+Mavic 3M RGB use the Matrice 4E's calibrated camera (GSD 2.69 cm/px at
+100 m). The Mavic 3T and Matrice 3TD Wide cameras map with 12 MP photos
+(4000 x 3000) and a 6.4 mm by 4.8 mm sensor behind a 4.55 mm lens, or its
+scaled equivalent (GSD 3.52 cm/px). Mavic 3M RGB + Multispectral carries the
+footprint of Pilot 2's rebuild (`pilot2_footprint_per_m` 1.193548 by
+0.896313; GSD 4.62 cm/px). The Mavic 3M writes drone sub code 2, as Pilot 2
+does when it saves the route. The Matrice 30 and 30T Wide camera already
+matched. Pilot 2 rebuilt IR routes written with payload sub code 0 on the
+Wide layout, so the IR sub codes of the Mavic 3T, Matrice 3TD and Matrice 30T
+are still open. `profile_version` and the contract are unchanged, results
+saved by earlier contract 2 engines replay as before, and v2.4.2 plans full
+auto with the same stop rule as v2.4.0.
 
 ## Ownership
 
