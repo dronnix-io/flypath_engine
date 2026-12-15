@@ -386,7 +386,7 @@
     },
     "available": true,
     "website_code": "matrice4d",
-    "verified": "drone 100 / sub 0 and payload 98 from DJI's WPML enums (EA230, EA230_E); imageFormat visable and the calibrated camera follow the Matrice 4E. Not yet checked against a native Pilot 2 mission.",
+    "verified": "drone 100 / sub 0 and payload 98 from DJI's WPML enums (EA230, EA230_E), confirmed on a DJI RC Plus 2 (2026-12-15): Pilot 2 opened FlyPath System and Waypoint routes as a Matrice 4D, kept sub 0 on save and showed GSD 2.69 cm/px. Its rebuild of a System area route kept FlyPath's 6 lines (1.41 km, 4 m 38 s and 44 photos against FlyPath's 4 m 36 s and 44). The calibrated camera follows the Matrice 4E.",
     "notes": "Matrice 4D, the DJI Dock 3 aircraft; flies from DJI FlightHub 2 or links to DJI RC Plus 2 Enterprise (DJI Pilot 2). Wide camera matches the Matrice 4E (4/3 20 MP, 24 mm equiv, mechanical shutter). Speed capped at 15 m/s, the Normal-mode limit DJI gives for dock flights. 54 min flight time, 25 km range.",
     "info": "4/3 CMOS  ·  20 MP  ·  24 mm equiv (enterprise, dock)"
   },
@@ -395,7 +395,7 @@
     "app": "DJI Pilot 2",
     "aircraft": {
       "drone_enum": 100,
-      "drone_sub_enum": 0,
+      "drone_sub_enum": 1,
       "min_speed_ms": 1.0,
       "max_speed_ms": 15.0,
       "battery_time_min": 54,
@@ -405,32 +405,34 @@
     },
     "camera": {
       "sensor_width_mm": 9.6,
-      "sensor_height_mm": 7.2,
-      "focal_length_mm": 6.7,
-      "image_width_px": 8064,
-      "image_height_px": 6048,
+      "sensor_height_mm": 7.19846,
+      "focal_length_mm": 6.69125,
+      "image_width_px": 4032,
+      "image_height_px": 3024,
       "min_shoot_interval_s": 0.7,
       "payload_enum": 99,
-      "payload_sub_enum": 2,
+      "payload_sub_enum": 0,
       "payload_position_index": 0,
       "image_format": "visable",
-      "continuous_trigger": true
+      "continuous_trigger": true,
+      "pilot2_footprint_per_m": {"across": 1.43388, "along": 1.07578}
     },
     "sensors": [
       {
         "name": "Wide",
         "code": "matrice4td-wide",
         "sensor_width_mm": 9.6,
-        "sensor_height_mm": 7.2,
-        "focal_length_mm": 6.7,
-        "image_width_px": 8064,
-        "image_height_px": 6048,
+        "sensor_height_mm": 7.19846,
+        "focal_length_mm": 6.69125,
+        "image_width_px": 4032,
+        "image_height_px": 3024,
         "min_shoot_interval_s": 0.7,
         "payload_enum": 99,
-        "payload_sub_enum": 2,
+        "payload_sub_enum": 0,
         "payload_position_index": 0,
         "image_format": "visable",
         "continuous_trigger": true,
+        "pilot2_footprint_per_m": {"across": 1.43388, "along": 1.07578},
         "max_speed_ms": 15.0
       },
       {
@@ -468,9 +470,9 @@
     ],
     "available": true,
     "website_code": "matrice4td",
-    "verified": "drone 100 and payload 99 from DJI's WPML enums (EA230, EA230_T). drone_sub_enum 0 and payload_sub_enum 2 follow native Matrice 4T missions; not yet checked against a native Matrice 4TD mission.",
-    "notes": "Matrice 4TD, the DJI Dock 3 thermal aircraft; flies from DJI FlightHub 2 or links to DJI RC Plus 2 Enterprise (DJI Pilot 2). Cameras match the Matrice 4T: Wide (1/1.3in 48 MP, 8064x6048, 24 mm equiv), IR (640x512, 53 mm equiv) or Wide + IR. Speed capped at 15 m/s (Normal mode). 54 min flight time, 25 km range.",
-    "info": "48 MP wide + 640x512 thermal (enterprise, dock)"
+    "verified": "drone 100 and payload 99 from DJI's WPML enums (EA230, EA230_T), confirmed on a DJI RC Plus 2 (2026-12-15): Pilot 2 opened FlyPath System and Waypoint routes as a Matrice 4TD and wrote drone sub 1 on save, so the profile writes 1. IR and Wide + IR area routes kept FlyPath's 13 lines when Pilot 2 rebuilt them (GSD 10.01 cm/px). A Wide route marked payload sub 2 was rebuilt with the thermal footprint, as on the Matrice 4T, so Wide writes sub 0 and maps with the Matrice 4T's calibrated 12 MP Wide camera (GSD 3.56 cm/px at 100 m). Thermal optics are estimates.",
+    "notes": "Matrice 4TD, the DJI Dock 3 thermal aircraft; flies from DJI FlightHub 2 or links to DJI RC Plus 2 Enterprise (DJI Pilot 2). Cameras match the Matrice 4T: Wide (1/1.3in 48 MP sensor, 24 mm equiv; Pilot 2 maps with 12 MP photos, 4032x3024), IR (640x512, 53 mm equiv) or Wide + IR. Speed capped at 15 m/s (Normal mode). 54 min flight time, 25 km range.",
+    "info": "12 MP wide + 640x512 thermal (enterprise, dock)"
   },
   "DJI Mavic 3E": {
     "category": "enterprise",

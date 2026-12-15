@@ -610,6 +610,20 @@ footprint. IR and Wide + IR keep sub 2. `profile_version` and the contract are u
 v2.4.0 replay as before, and v2.4.1 plans full auto with the same stop rule as
 v2.4.0.
 
+## Engine v2.4.2
+
+Engine release `v2.4.2` brings the DJI Matrice 4D and 4TD profiles in line
+with DJI Pilot 2, checked on a DJI RC Plus 2. The Matrice 4TD Wide camera
+(`matrice4td` and `matrice4td-wide`) is the Matrice 4T Wide camera: 12 MP
+photos (4032 x 3024), GSD 3.56 cm/px at 100 m, the same
+`pilot2_footprint_per_m`, and payload sub code 0. With sub 2 Pilot 2 rebuilt
+a 4TD Wide route with the thermal footprint, as it did on the Matrice 4T. IR
+and Wide + IR keep sub 2. The Matrice 4TD writes drone sub code 1, as Pilot 2
+does when it saves a 4TD route; the Matrice 4D keeps 0. Matrice 4D and 4TD
+IR area routes match the lines Pilot 2 lays out itself. `profile_version` and
+the contract are unchanged, results saved by earlier contract 2 engines replay
+as before, and v2.4.2 plans full auto with the same stop rule as v2.4.0.
+
 ## Ownership
 
 The shared Python core owns coordinate normalization, direction, 2D, Corridor,

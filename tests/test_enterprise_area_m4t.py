@@ -80,9 +80,9 @@ def test_only_the_thermal_sensors_use_payload_sub_code_2():
         assert drone_profile(code)[1]["camera"]["payload_sub_enum"] == sub, code
 
 
-def test_engine_2_4_1_plans_with_the_stop_rule():
-    assert result_version() == "2.4.1"
-    assert not legacy_engine("2.4.1") and not legacy_engine("2.4.0") and not legacy_engine(None)
+def test_engine_2_4_x_plans_with_the_stop_rule():
+    assert result_version() == "2.4.2"
+    assert not legacy_engine("2.4.2") and not legacy_engine("2.4.1") and not legacy_engine("2.4.0") and not legacy_engine(None)
     assert legacy_engine("2.3.0")
 
 

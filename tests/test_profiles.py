@@ -71,7 +71,7 @@ def test_enterprise_sensor_profiles():
 
 # DJI WPML codes: (drone enum, drone sub enum, payload enum) per drone code.
 DJI_ENTERPRISE_CODES = {
-    "matrice4d": (100, 0, 98), "matrice4td": (100, 0, 99),
+    "matrice4d": (100, 0, 98), "matrice4td": (100, 1, 99),
     "mavic3e": (77, 0, 66), "mavic3t": (77, 1, 67),
     "matrice3d": (91, 0, 80), "matrice3td": (91, 1, 81),
     "matrice30": (67, 0, 52), "matrice30t": (67, 1, 53),
