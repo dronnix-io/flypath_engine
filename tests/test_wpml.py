@@ -53,6 +53,32 @@ def test_enterprise_templates(options, kind):
         ET.fromstring(archive.read("wpmz/waylines.wpml"))
 
 
+
+def _functions(data, path="wpmz/waylines.wpml"):
+    with ZipFile(BytesIO(data)) as archive:
+        root = ET.fromstring(archive.read(path))
+    return root, [action.text for action in root.findall(".//{*}actionActuatorFunc")]
+
+
+@pytest.mark.parametrize("code", ["matrice30", "matrice30t-ir"])
+def test_matrice30_writes_pilot2_timed_take_photo(code):
+    # Pilot 2 writes Matrice 30 and 30T area routes with no start action group
+    # and no focus, and times the photos as takePhoto on a multipleTiming
+    # trigger (RC Plus 2, 2026-12-17). Waypoint photos have no focus either.
+    root, functions = _functions(export_kmz(code, flight(polygon=POINTS)))
+    assert root.find(".//{*}startActionGroup") is None
+    assert functions == ["gimbalRotate", "takePhoto"]
+    assert [t.text for t in root.findall(".//{*}actionTriggerType")] == ["multipleTiming"]
+    root, functions = _functions(export_kmz(code, flight(enterprise_mode="waypoint", capture_mode="full")))
+    assert functions.count("takePhoto") == len(POINTS) and "focus" not in functions
+
+
+def test_other_enterprise_drones_keep_the_time_lapse():
+    for code in ("matrice4e", "mavic3e", "matrice3d", "mavic3t-ir"):
+        root, functions = _functions(export_kmz(code, flight(polygon=POINTS)))
+        assert root.find(".//{*}startActionGroup") is not None, code
+        assert "startTimeLapse" in functions and "stopTimeLapse" in functions, code
+
 def test_saved_oblique_route():
     assert system_route(None) is None
     route = system_route({

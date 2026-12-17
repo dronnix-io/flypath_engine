@@ -32,6 +32,20 @@ from .base import esc, mission_actions, package_kmz
 
 _NS = 'http://www.dji.com/wpmz/1.0.6'
 
+# DJI Pilot 2 writes Matrice 30 and 30T (drone 67) routes unlike the other
+# enterprise drones (RC Plus 2, 2026-12-17): a System route has no start action
+# group (so no focus) and takes its timed photos as takePhoto on a
+# multipleTiming trigger, with no time lapse to start or stop; a Waypoint route
+# has no focus before each photo.
+_TAKE_PHOTO_DRONES = frozenset({67})
+
+
+def _takes_timed_photos(drone):
+    """True for a drone Pilot 2 flies with timed takePhoto actions and without
+    focus actions (Matrice 30 and 30T)."""
+    return drone.drone_enum in _TAKE_PHOTO_DRONES
+
+
 def _num(value):
     """A number written without a trailing .0 (-45, not -45.0; -37.5 stays)."""
     value = float(value)
@@ -164,13 +178,14 @@ def _waypoint_mission(drone, spec, ts_ms):
     # Written as Pilot 2 saves its own waypoint missions, so an import and a
     # save in Pilot 2 change nothing: no limit-area avoidance, curved
     # (useStraightLine 0) legs, which still run straight as the drone stops at
-    # every waypoint, and in waylines.wpml a focus before each photo.
+    # every waypoint, and in waylines.wpml a focus before each photo (none on
+    # the Matrice 30 and 30T, as Pilot 2 saves theirs).
     template_config = _mission_config_xml(drone, spec, f'{lat0:.6f},{lon0:.6f},0.000000',
                                           avoid_limit_areas=False)
     waylines_config = _mission_config_xml(drone, spec, avoid_limit_areas=False)
     p = cam.payload_position_index
     groups = _waypoint_action_groups(cam, spec)
-    wayline_groups = _waypoint_action_groups(cam, spec, focus=True)
+    wayline_groups = _waypoint_action_groups(cam, spec, focus=not _takes_timed_photos(drone))
 
     def point(i):
         height = spec.heights[i] if spec.heights is not None else None
@@ -573,6 +588,14 @@ def _template_kml_strip(drone, spec, mission_config, ts_ms, front_pct, side_pct)
 '''
 
 
+def _route_start(drone, cam, gimbal_pitch):
+    """A System route's start action group and its line break, or nothing for
+    the Matrice 30 and 30T, whose routes Pilot 2 writes without one."""
+    if _takes_timed_photos(drone):
+        return ''
+    return _start_action_group(cam, gimbal_pitch) + '\n'
+
+
 def _start_action_group(cam, gimbal_pitch):
     return f'''      <wpml:startActionGroup>
         <wpml:action>
@@ -702,6 +725,27 @@ def _photo_action_group(cam, last_index, shoot_interval, gimbal_pitch):
         </wpml:actionGroup>'''
 
 
+def _timed_take_photo_group(cam, last_index, shoot_interval, gimbal_pitch):
+    """Timed photos as Pilot 2 writes them for the Matrice 30 and 30T: one
+    multipleTiming group on the first waypoint that, every interval, holds the
+    camera pitch and takes a photo. There is no time lapse to stop."""
+    p = cam.payload_position_index
+    rotate = _gimbal_rotate_action(0, gimbal_pitch, p).replace(
+        '<wpml:gimbalYawRotateEnable>0<', '<wpml:gimbalYawRotateEnable>1<')
+    return f'''        <wpml:actionGroup>
+          <wpml:actionGroupId>0</wpml:actionGroupId>
+          <wpml:actionGroupStartIndex>0</wpml:actionGroupStartIndex>
+          <wpml:actionGroupEndIndex>{last_index}</wpml:actionGroupEndIndex>
+          <wpml:actionGroupMode>sequence</wpml:actionGroupMode>
+          <wpml:actionTrigger>
+            <wpml:actionTriggerType>multipleTiming</wpml:actionTriggerType>
+            <wpml:actionTriggerParam>{_decimal(shoot_interval)}</wpml:actionTriggerParam>
+          </wpml:actionTrigger>
+{rotate}
+{_take_photo_action(1, cam)}
+        </wpml:actionGroup>'''
+
+
 def _oblique_points(spec):
     """Smart Oblique values for every route point, or None for another route.
     Terrain points (AGL) added inside a piece fly its views and speed."""
@@ -819,8 +863,7 @@ def _waylines_oblique(drone, spec, mission_config, oblique, dampings):
       <wpml:distance>{_decimal(route.get('distance_m', 0))}</wpml:distance>
       <wpml:duration>{_decimal(route.get('duration_s', 0))}</wpml:duration>
       <wpml:autoFlightSpeed>{_decimal(spec.speed_ms)}</wpml:autoFlightSpeed>
-{_start_action_group(cam, -90)}
-      <wpml:realTimeFollowSurfaceByFov>0</wpml:realTimeFollowSurfaceByFov>
+{_route_start(drone, cam, -90)}      <wpml:realTimeFollowSurfaceByFov>0</wpml:realTimeFollowSurfaceByFov>
 {marks}
     </Folder>
   </Document>
@@ -984,16 +1027,20 @@ def _waylines_wpml(drone, spec, mission_config, shoot_interval):
     if oblique is not None:
         return _waylines_oblique(drone, spec, mission_config, oblique, dampings)
     distance_shoot = spec.shoot_type == 'distance'
+    take_photo = _takes_timed_photos(drone) and not distance_shoot
     photo_spacing = route.get('shot_spacing_m') or (
         (spec.altitude_m * cam.sensor_height_mm / cam.focal_length_mm) * (1.0 - spec.front_overlap))
     blocks = []
     for i, (lon, lat) in enumerate(pts):
         groups = ''
         if i == 0:
-            groups += '\n' + (_distance_photo_groups(cam, last, photo_spacing, spec.gimbal_pitch)
-                               if distance_shoot else
-                               _photo_action_group(cam, last, shoot_interval, spec.gimbal_pitch))
-        if i == last and last > 0:
+            if distance_shoot:
+                groups += '\n' + _distance_photo_groups(cam, last, photo_spacing, spec.gimbal_pitch)
+            elif take_photo:
+                groups += '\n' + _timed_take_photo_group(cam, last, shoot_interval, spec.gimbal_pitch)
+            else:
+                groups += '\n' + _photo_action_group(cam, last, shoot_interval, spec.gimbal_pitch)
+        if i == last and last > 0 and not take_photo:
             groups += '\n' + _stop_capture_group(cam, last, continuous=distance_shoot)
         heading = _bearing(pts[i], pts[i + 1]) if i < last else None
         # Terrain follow (AGL): each point's own WGS84 height (ground + altitude).
@@ -1017,8 +1064,7 @@ def _waylines_wpml(drone, spec, mission_config, shoot_interval):
       <wpml:distance>{_decimal(route.get('distance_m', 0))}</wpml:distance>
       <wpml:duration>{_decimal(route.get('duration_s', 0))}</wpml:duration>
       <wpml:autoFlightSpeed>{_decimal(spec.speed_ms)}</wpml:autoFlightSpeed>
-{_start_action_group(cam, spec.gimbal_pitch)}
-      <wpml:realTimeFollowSurfaceByFov>0</wpml:realTimeFollowSurfaceByFov>
+{_route_start(drone, cam, spec.gimbal_pitch)}      <wpml:realTimeFollowSurfaceByFov>0</wpml:realTimeFollowSurfaceByFov>
 {marks}
     </Folder>
   </Document>
