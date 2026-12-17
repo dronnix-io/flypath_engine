@@ -458,6 +458,16 @@ Rules:
   divided by the speed. Time is route length / speed + 1.5 s start hovers +
   (0.3565 x speed - 2.5448) s per coordinated turn. Photos are time /
   interval rounded up (`shoot_type: time`) or distance / spacing rounded up.
+- A profile whose `aircraft` carries `pilot2_timing` (the Matrice 30 and 30T)
+  is timed as Pilot 2 times that drone, on area and linear routes: from rest
+  to rest, each straight part flown at `acceleration_m_s2`, each coordinated
+  turn on its arc (radius = damping / tan(deviation / 2)) at no more than
+  sqrt(`turn_lateral_m_s2` x radius), and no waypoint (a straight-through one
+  included) faster than the aircraft can reach from the waypoint before or
+  brake from for the one after, plus `start_hover_s` (0: Pilot 2 writes no
+  start actions for these drones). A `pilot2_timing` without
+  `acceleration_m_s2` (Matrice 4D and 4TD: Waypoint values only) leaves these
+  routes on the shared laws above.
 - DJI Pilot 2 has no cross-hatch (double grid) for a 2D area route, so the
   request has none.
 - Batteries (`statistics.batteries_needed`, a close estimate): the route is
@@ -577,6 +587,15 @@ interval, nor than 5.85 s together with the point's hover (orbit ring starts,
 panorama points, oblique pass starts). `capture_allowance_seconds` is what that
 adds to d / v; hovers count as before, and splitting uses the same time.
 `mission_statistics` takes the legs as equal (route distance / (photos - 1)).
+From engine 2.5.1 a profile whose `aircraft` carries `pilot2_timing` uses its
+own `acceleration_m_s2` (or `waypoint_acceleration_m_s2`, which applies to
+Waypoint missions only), `waypoint_stop_s` and `waypoint_min_point_s`
+instead of 3.8, 1.7 and 5.85: Matrice 30 and 30T 2.0 m/s2, 1.31 s and
+7.98 s; Matrice 4D and 4TD 2.56 m/s2, 1.59 s and 6.98 s. `mission_statistics`
+takes them as its optional `motion` (acceleration, stop, minimum per point;
+a pair keeps the 5.85 s minimum). A `pilot2_timing` without
+`acceleration_m_s2` (Matrice 4D and 4TD) leaves area and linear routes on the
+shared laws. Replays of results saved by earlier engines keep 3.8 and 1.7.
 
 The rule was measured on DJI Pilot 2's own estimates for Matrice 4E waypoint
 missions (5 to 21 m/s, within 2 %); the 5.85 s minimum on orbits and a
@@ -609,6 +628,70 @@ Wide routes do; with sub 2 Pilot 2 rebuilt a Wide route with the thermal
 footprint. IR and Wide + IR keep sub 2. `profile_version` and the contract are unchanged. Results saved by
 v2.4.0 replay as before, and v2.4.1 plans full auto with the same stop rule as
 v2.4.0.
+
+## Engine v2.5.1
+
+Engine release `v2.5.1` brings the DJI Matrice 4D and 4TD profiles in line
+with DJI Pilot 2, checked on a DJI RC Plus 2. The Matrice 4TD Wide camera
+(`matrice4td` and `matrice4td-wide`) is the Matrice 4T Wide camera: 12 MP
+photos (4032 x 3024), GSD 3.56 cm/px at 100 m, the same
+`pilot2_footprint_per_m`, and payload sub code 0. With sub 2 Pilot 2 rebuilt
+a 4TD Wide route with the thermal footprint, as it did on the Matrice 4T. IR
+and Wide + IR keep sub 2. The Matrice 4TD writes drone sub code 1, as Pilot 2
+does when it saves a 4TD route; the Matrice 4D keeps 0. Matrice 4D and 4TD
+IR area routes match the lines Pilot 2 lays out itself.
+
+The same release brings the Mavic 3E, 3T, 3M and Matrice 3D, 3TD, 30, 30T in
+line with Pilot 2 on the RC Plus 2, which opened their System and Waypoint
+routes and kept their drone and payload codes. The Mavic 3E, Matrice 3D and
+Mavic 3M RGB use the Matrice 4E's calibrated camera (GSD 2.69 cm/px at
+100 m). The Mavic 3T and Matrice 3TD Wide cameras map with 12 MP photos
+(4000 x 3000) and a 6.4 mm by 4.8 mm sensor behind a 4.55 mm lens, or its
+scaled equivalent (GSD 3.52 cm/px). Mavic 3M RGB + Multispectral carries the
+footprint of Pilot 2's rebuild (`pilot2_footprint_per_m` 1.193548 by
+0.896313; GSD 4.62 cm/px). The Mavic 3M writes drone sub code 2, as Pilot 2
+does when it saves the route. The Matrice 30 and 30T Wide camera already
+matched. Pilot 2 rebuilt IR routes written with payload sub code 0 on the
+Wide layout. The Mavic 3T IR and Wide + IR sensors write payload sub code 2,
+as Pilot 2 wrote on a Mavic 3T route it made with IR only and on one switched
+to Wide + IR; their thermal optics match Pilot 2's lines, and the photo
+spacing along the lines is 0.674727 x altitude. The Matrice 3TD and
+Matrice 30T IR and Wide + IR sensors do the same: Pilot 2 wrote payload sub
+code 2 on routes it made for each drone with IR only and with Wide + IR, and
+their lines (within 2 cm) and photo spacing match the Mavic 3T thermal
+camera. The Matrice 4T writes drone sub code 1 instead of 0, as a Waypoint
+route Pilot 2 made for the 4T wrote and as Pilot 2 rewrites a 4T route on
+save; sub 0 is the Matrice 4E. Pilot 2 opened 4T routes with either code.
+Waypoint routes with Wide + IR on the Matrice 4T, 4TD, 3TD and 30T kept both
+lenses (route `imageFormat` and every `payloadLensIndex`) when Pilot 2 saved
+them.
+
+Pilot 2 times Waypoint missions of the Matrice 4D and 4TD as a slower drone:
+on FlyPath 2D missions it saved at 5 to 15 m/s with 15 to 31 m between photo
+points, an acceleration of 2.56 m/s2, a 1.59 s stop and at least 6.98 s per
+photo point fit within 1 %, where the shared rule was 5 to 16 % short. The
+same lens on the same legs gave the same time, so it is the aircraft, not the
+camera. The Matrice 30 and 30T keep 2.0 m/s2 and 1.31 s and take at least
+7.98 s per photo point, which brings their 20 m legs within 1 % (3.7 % short
+before) and leaves the 31 m legs as they were. The values sit in
+`aircraft.pilot2_timing`; the Matrice 4D and 4TD carry
+`waypoint_acceleration_m_s2`, so their area routes keep the shared laws.
+Short legs (15 to 20 m) on the Matrice 4E and 4T and the Mavic 3 and
+Matrice 3 families still take 3 to 7 % longer in Pilot 2 than the shared rule
+gives; no one set of values fits both those legs and the earlier
+measurements, so they are unchanged.
+
+DJI Pilot 2 times the Matrice 30 and 30T as a heavier, slower drone. Its
+estimates for one area route and one waypoint mission at 3, 5, 8, 12 and
+15 m/s fit an acceleration of 2.0 m/s2, a turn speed of
+sqrt(1.95 x radius) and a 1.31 s stop per waypoint, with no start hovers:
+within 1.1 s on the area route and 0.3 s on the waypoint mission, where the
+shared rules ran up to 34 s and 108 s short. Their profiles carry these
+values as the optional `aircraft.pilot2_timing`; the other profiles keep the
+shared rules. `profile_version` and the contract are unchanged (the field is
+additive and optional), results saved by earlier contract 2 engines replay as
+before, and v2.5.1 plans full auto with the same stop rule as v2.4.0 for
+every other drone.
 
 ## Ownership
 

@@ -13,7 +13,7 @@ from .precision import versioned
 
 
 CONTRACT_VERSION = 1
-ENGINE_VERSION = "2.5.0"
+ENGINE_VERSION = "2.5.1"
 DIRECTION_CONVENTION = "plugin_grid_ccw_from_north"
 MAX_WAYPOINT_LIMIT = 200
 # DJI Pilot 2 (enterprise drones) takes much longer waypoint missions.
@@ -189,7 +189,7 @@ def plan_2d(request, *, engine_version=None):
         raise PlanningError("too_many_requested_flights", "requested_flights exceeds the available route edges.", "split.requested_flights")
     per_flight_locations = locations is not None and locations[0] == "per_flight"
     usable_seconds = _number(aircraft.get("battery_safe_min"), "drone_profile.aircraft.battery_safe_min", minimum=0, exclusive=True) * 60
-    photo_allowance = stop_allowance(speed, interval, replay_version(engine_version))
+    photo_allowance = stop_allowance(speed, interval, replay_version(engine_version), aircraft)
     edges = _edge_distances(points)
 
     minimum_by_waypoints = math.ceil((len(points) - 1) / (waypoint_limit - 1)) if len(points) > 1 else 1

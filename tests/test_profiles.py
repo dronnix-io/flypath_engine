@@ -57,6 +57,9 @@ def test_enterprise_sensor_profiles():
     assert name == "DJI Matrice 4T"
     assert m4t["camera"]["image_width_px"] == 4032
     assert (m4t["aircraft"]["drone_enum"], m4t["camera"]["payload_enum"]) == (99, 89)
+    # Drone sub 1 is the Matrice 4T, as Pilot 2 writes on save; 0 is the 4E.
+    assert m4t["aircraft"]["drone_sub_enum"] == 1
+    assert drone_profile("matrice4e")[1]["aircraft"]["drone_sub_enum"] == 0
 
     name, ir = drone_profile("matrice4t-ir")
     assert name == "DJI Matrice 4T"
@@ -71,7 +74,7 @@ def test_enterprise_sensor_profiles():
 
 # DJI WPML codes: (drone enum, drone sub enum, payload enum) per drone code.
 DJI_ENTERPRISE_CODES = {
-    "matrice4d": (100, 0, 98), "matrice4td": (100, 0, 99),
+    "matrice4d": (100, 0, 98), "matrice4td": (100, 1, 99),
     "mavic3e": (77, 0, 66), "mavic3t": (77, 1, 67),
     "matrice3d": (91, 0, 80), "matrice3td": (91, 1, 81),
     "matrice30": (67, 0, 52), "matrice30t": (67, 1, 53),

@@ -34,7 +34,8 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 from . import grid
-from .flight_accounting import WaypointStops, legacy_engine, mission_statistics, stop_allowance, stop_seconds
+from .flight_accounting import (DEFAULT_MOTION, WaypointStops, legacy_engine, mission_statistics, stop_allowance,
+                                stop_seconds)
 from .measurements import _WGS84, survey_area_m2
 from .planning import (
     CONTRACT_VERSION, DIRECTION_CONVENTION, ENGINE_VERSION, MAX_ALTITUDE_M, MAX_MARGIN_M,
@@ -64,7 +65,8 @@ STRETCH_STEPS = 8
 @versioned
 def plan_oblique(request, *, engine_version=None):
     """Return one deterministic, JSON-compatible oblique planning result."""
-    if engine_version not in (None, "1.4.0", "1.4.1", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0", ENGINE_VERSION):
+    if engine_version not in (None, "1.4.0", "1.4.1", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0", "2.4.1",
+                              "2.5.0", ENGINE_VERSION):
         raise PlanningError("unsupported_version", "Requested engine version is not available.", "engine_version")
     replay_140 = engine_version == "1.4.0"
     if not isinstance(request, dict):
@@ -202,7 +204,7 @@ def plan_oblique(request, *, engine_version=None):
     edges = _edge_distances(points)
     usable_seconds = _number(aircraft.get("battery_safe_min"), "drone_profile.aircraft.battery_safe_min",
                              minimum=0, exclusive=True) * 60
-    photo_allowance = stop_allowance(speed, interval, engine_version)
+    photo_allowance = stop_allowance(speed, interval, engine_version, aircraft)
     budget = (speed, mode, photo_allowance, usable_seconds, finish_action, locations)
 
     blocking = []
@@ -387,7 +389,8 @@ def _flights_across_passes(passes, points, edges, split, limit, requested, speed
     passes are split as before 2.4.0."""
     starts = {survey_pass["start"]: survey_pass for survey_pass in passes}
     pauses = {index: PASS_START_HOVER_S for index in starts if index} if mode == "full_auto" else {}
-    stops = WaypointStops(speed, interval, pauses)
+    # The aircraft's waypoint motion, from the allowance the budget carries.
+    stops = WaypointStops(speed, interval, pauses, motion=getattr(budget[2], "motion", DEFAULT_MOTION))
 
     def result(index, start, end):
         return _flight_result(index, start, end, points, edges, speed, mode, interval, stops, usable,

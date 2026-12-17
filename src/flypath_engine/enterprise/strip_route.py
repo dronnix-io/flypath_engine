@@ -79,9 +79,13 @@ def _plan(request):
         positions.append({"latitude_deg": latitude, "longitude_deg": longitude})
 
     distance = sphere.route_distance_m(positions)
-    duration = timing.START_HOVER_S + distance / common["speed"] + sum(
-        timing.corner_seconds(common["speed"], deviation, damping)
-        for deviation, damping in corners(positions))
+    motion = timing.own_motion(common["aircraft"])
+    if motion:
+        duration = timing.sphere_flown_seconds(positions, common["speed"], motion)
+    else:
+        duration = timing.START_HOVER_S + distance / common["speed"] + sum(
+            timing.corner_seconds(common["speed"], deviation, damping)
+            for deviation, damping in corners(positions))
     interval = photo_spacing / common["speed"]
     photos = capture.photo_count(common["shoot_type"], duration, distance, interval, photo_spacing)
 
@@ -264,13 +268,8 @@ def corners(positions):
         before = sphere.bearing_deg(positions[index - 1], positions[index])
         after = sphere.bearing_deg(positions[index], positions[index + 1])
         deviation = abs((after - before + 540) % 360 - 180)
-        out.append((math.radians(deviation), turn_damping_m(legs[index - 1], legs[index])))
+        out.append((math.radians(deviation), timing.turn_damping_m(legs[index - 1], legs[index])))
     return out
-
-
-def turn_damping_m(leg_before_m, leg_after_m):
-    """Pilot 2's coordinated-turn damping distance at a waypoint."""
-    return min(10.0, min(leg_before_m, leg_after_m) / 3)
 
 
 def _unit(a, b):

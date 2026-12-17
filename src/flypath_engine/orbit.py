@@ -16,7 +16,7 @@ without ``rings`` and without splitting keeps the v1.2.0 result shape.
 import itertools
 import math
 
-from .flight_accounting import WaypointStops, flight_record, mission_statistics, stop_allowance, stop_seconds
+from .flight_accounting import flight_record, mission_statistics, stop_allowance, stop_seconds
 from .measurements import _WGS84, route_distance_m
 from .planning import (
     CONTRACT_VERSION, ENGINE_VERSION, MAX_ALTITUDE_M, PlanningError, replay_version, waypoint_limit_cap,
@@ -127,7 +127,7 @@ def plan_orbit(request, *, engine_version=None):
     common = {
         "centre": centre, "direction": direction, "start_bearing": start_bearing, "mode": mode,
         "speed": speed, "interval": interval, "finish_action": finish_action,
-        "allowance": stop_allowance(speed, interval, replay_version(engine_version)),
+        "allowance": stop_allowance(speed, interval, replay_version(engine_version), aircraft),
         "engine_version": engine_version,
         "waypoint_limit": waypoint_limit, "usable_seconds": usable_seconds,
         "profile_id": profile_id, "profile_name": profile_name,
@@ -367,8 +367,7 @@ def _rings_result(rings, common):
     if not isinstance(stops, (int, float)):
         # Ring starts hover (counted by _ring_flight); that time is part of
         # the point's minimum.
-        stops = WaypointStops(stops.speed, stops.interval,
-                              hovers={index: STARTUP_WAIT_S for index in route["ring_starts"]})
+        stops = stops.with_hovers({index: STARTUP_WAIT_S for index in route["ring_starts"]})
     route["stops"] = stops
 
     blocking = []

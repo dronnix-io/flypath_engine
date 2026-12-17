@@ -81,9 +81,9 @@ def test_only_the_thermal_sensors_use_payload_sub_code_2():
 
 
 def test_current_engine_plans_with_the_stop_rule():
-    assert result_version() == "2.5.0"
+    assert result_version() == "2.5.1"
     assert not legacy_engine(result_version())
-    assert not legacy_engine("2.4.1") and not legacy_engine("2.4.0") and not legacy_engine(None)
+    assert not legacy_engine("2.5.0") and not legacy_engine("2.4.1") and not legacy_engine("2.4.0") and not legacy_engine(None)
     assert legacy_engine("2.3.0")
 
 

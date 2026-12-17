@@ -85,7 +85,9 @@ def _plan(request):
 
     distance = sphere.route_distance_m(positions)
     turns = max(0, len(positions) - 2)
-    duration = timing.route_seconds(distance, common["speed"], turns)
+    motion = timing.own_motion(common["aircraft"])
+    duration = (timing.sphere_flown_seconds(positions, common["speed"], motion) if motion
+                else timing.route_seconds(distance, common["speed"], turns))
     interval = photo_spacing / common["speed"]
     photos = capture.photo_count(common["shoot_type"], duration, distance, interval, photo_spacing)
 
@@ -347,7 +349,12 @@ def _best_direction(metric, spacing, common, start_near):
             if error.code != "capacity_exceeded":
                 raise
             return math.inf
-        length, count = _route_length(_start_near(lines, start_near))
+        ordered = _start_near(lines, start_near)
+        motion = timing.own_motion(common["aircraft"])
+        if motion:
+            return timing.plane_flown_seconds([point for line in ordered for point in line],
+                                              common["speed"], motion)
+        length, count = _route_length(ordered)
         return timing.route_seconds(length, common["speed"], max(0, count - 2))
     coarse = min(range(0, 180, 5), key=lambda bearing: (seconds(bearing), bearing))
     fine = sorted({(coarse + step) % 180 for step in range(-4, 5)})

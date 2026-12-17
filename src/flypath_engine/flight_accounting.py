@@ -15,26 +15,44 @@ WAYPOINT_STOP_S = 1.7
 # hover included: a panorama (2 to 5 m legs) and an orbit (9 to 19 m legs)
 # fit within 1 %, and longer legs never reach it.
 WAYPOINT_MIN_POINT_S = 5.85
+DEFAULT_MOTION = (WAYPOINT_ACCELERATION_M_S2, WAYPOINT_STOP_S, WAYPOINT_MIN_POINT_S)
 
 
-def waypoint_leg_seconds(distance_m, speed_m_s):
+def waypoint_motion(aircraft):
+    """(acceleration m/s2, stop s, minimum per photo point s) Pilot 2 times
+    this aircraft's waypoint legs with: its profile's `pilot2_timing` values
+    where it has them (Matrice 30 and 30T, Matrice 4D and 4TD), else the
+    shared rule above. `waypoint_acceleration_m_s2` sets the acceleration for
+    Waypoint missions only; `acceleration_m_s2` also times area routes."""
+    timing = (aircraft or {}).get("pilot2_timing") or {}
+    acceleration = timing.get("waypoint_acceleration_m_s2",
+                              timing.get("acceleration_m_s2", WAYPOINT_ACCELERATION_M_S2))
+    return (float(acceleration), float(timing.get("waypoint_stop_s", WAYPOINT_STOP_S)),
+            float(timing.get("waypoint_min_point_s", WAYPOINT_MIN_POINT_S)))
+
+
+def waypoint_leg_seconds(distance_m, speed_m_s, motion=DEFAULT_MOTION):
     """Seconds one leg of a stop-at-every-waypoint mission takes, stop
     included. A leg too short to reach the set speed is flown speeding up
-    then braking."""
-    accel = WAYPOINT_ACCELERATION_M_S2
+    then braking. `motion` is (acceleration, stop[, minimum per point]), see
+    waypoint_motion."""
+    accel, stop = motion[0], motion[1]
     if distance_m >= speed_m_s * speed_m_s / accel:
         moving = distance_m / speed_m_s + speed_m_s / accel
     else:
         moving = 2 * math.sqrt(max(0.0, distance_m) / accel)
-    return moving + WAYPOINT_STOP_S
+    return moving + stop
 
 
-def waypoint_point_seconds(distance_m, speed_m_s, interval_s=0.0, hover_s=0.0):
+def waypoint_point_seconds(distance_m, speed_m_s, interval_s=0.0, hover_s=0.0, motion=DEFAULT_MOTION):
     """Seconds a leg and the stop at its photo point take: never less than
     the camera's shot interval (the next photo waits for the camera), nor
-    than WAYPOINT_MIN_POINT_S less the point's own hover, which the caller
+    than the aircraft's minimum per point (WAYPOINT_MIN_POINT_S unless its
+    `motion` says otherwise) less the point's own hover, which the caller
     counts."""
-    return max(waypoint_leg_seconds(distance_m, speed_m_s), interval_s, WAYPOINT_MIN_POINT_S - hover_s)
+    minimum = motion[2] if len(motion) > 2 else WAYPOINT_MIN_POINT_S
+    return max(waypoint_leg_seconds(distance_m, speed_m_s, motion), interval_s,
+               minimum - hover_s)
 
 
 class WaypointStops:
@@ -42,24 +60,31 @@ class WaypointStops:
     distance / speed (waypoint_point_seconds). `pauses` adds seconds at given
     route point indices (an oblique pass start's hover); `hovers` names the
     hovers the planner counts itself. Both shorten that point's minimum. Both
-    are keyed by index on the whole route's edges, or on from_index's."""
+    are keyed by index on the whole route's edges, or on from_index's.
+    `motion` is the aircraft's (acceleration, stop, minimum per point), see
+    waypoint_motion."""
 
-    def __init__(self, speed_m_s, interval_s=0.0, pauses=None, hovers=None):
+    def __init__(self, speed_m_s, interval_s=0.0, pauses=None, hovers=None, motion=DEFAULT_MOTION):
         self.speed = float(speed_m_s)
         self.interval = float(interval_s)
         self.pauses = dict(pauses or {})
         self.hovers = dict(hovers or {})
+        self.motion = tuple(motion)
 
     def from_index(self, start):
         """The same stops for the route from point `start` on (its edges[start:])."""
         def shifted(seconds):
             return {index - start: value for index, value in seconds.items() if index > start}
-        return WaypointStops(self.speed, self.interval, shifted(self.pauses), shifted(self.hovers))
+        return WaypointStops(self.speed, self.interval, shifted(self.pauses), shifted(self.hovers), self.motion)
+
+    def with_hovers(self, hovers):
+        """The same stops with these hovers instead (see the class)."""
+        return WaypointStops(self.speed, self.interval, self.pauses, hovers, self.motion)
 
     def leg(self, distance_m, index=None):
         """Stop time of the leg arriving at route point `index`."""
         hover = self.pauses.get(index, 0.0) + self.hovers.get(index, 0.0)
-        seconds = waypoint_point_seconds(distance_m, self.speed, self.interval, hover)
+        seconds = waypoint_point_seconds(distance_m, self.speed, self.interval, hover, self.motion)
         return seconds - distance_m / self.speed
 
     def prefix(self, edges):
@@ -77,9 +102,9 @@ class WaypointStops:
 # longer) per photo waypoint. Their saved results replay with that rule.
 LEGACY_STOP_S = 2.5
 REPLAY_ENGINE_VERSIONS = ("0.4.0", "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.4.1",
-                          "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0", "2.4.1", "2.5.0")
+                          "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0", "2.4.1", "2.5.0", "2.5.1")
 # Engines that plan with the per-leg stop rule.
-STOP_RULE_ENGINE_VERSIONS = ("2.4.0", "2.4.1", "2.5.0")
+STOP_RULE_ENGINE_VERSIONS = ("2.4.0", "2.4.1", "2.5.0", "2.5.1")
 
 
 def legacy_engine(engine_version):
@@ -87,12 +112,20 @@ def legacy_engine(engine_version):
     return engine_version is not None and engine_version not in STOP_RULE_ENGINE_VERSIONS
 
 
-def stop_allowance(speed, interval, engine_version=None):
-    """Full-auto stop time: the per-leg rule (WaypointStops), or for a replay
-    of an engine before 2.4.0 its flat allowance per photo waypoint."""
+# Engines that time a waypoint leg with the aircraft's own motion
+# (pilot2_timing: Matrice 30 and 30T, Matrice 4D and 4TD); earlier ones replay
+# with the shared rule.
+OWN_MOTION_ENGINE_VERSIONS = ("2.5.1",)
+
+
+def stop_allowance(speed, interval, engine_version=None, aircraft=None):
+    """Full-auto stop time: the per-leg rule (WaypointStops) with the
+    aircraft's motion, or for a replay of an engine before 2.4.0 its flat
+    allowance per photo waypoint."""
     if legacy_engine(engine_version):
         return max(LEGACY_STOP_S, interval)
-    return WaypointStops(speed, interval)
+    own = engine_version is None or engine_version in OWN_MOTION_ENGINE_VERSIONS
+    return WaypointStops(speed, interval, motion=waypoint_motion(aircraft) if own else DEFAULT_MOTION)
 
 
 def stop_seconds(stops, edges, start, end):
