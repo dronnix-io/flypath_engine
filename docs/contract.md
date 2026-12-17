@@ -647,8 +647,11 @@ matched. Pilot 2 rebuilt IR routes written with payload sub code 0 on the
 Wide layout. The Mavic 3T IR and Wide + IR sensors write payload sub code 2,
 as Pilot 2 wrote on a Mavic 3T route it made with IR only and on one switched
 to Wide + IR; their thermal optics match Pilot 2's lines, and the photo
-spacing along the lines is 0.674727 x altitude. The IR sub codes of the
-Matrice 3TD and Matrice 30T are still open.
+spacing along the lines is 0.674727 x altitude. The Matrice 3TD and
+Matrice 30T IR and Wide + IR sensors do the same: Pilot 2 wrote payload sub
+code 2 on routes it made for each drone with IR only and with Wide + IR, and
+their lines (within 2 cm) and photo spacing match the Mavic 3T thermal
+camera.
 
 DJI Pilot 2 times the Matrice 30 and 30T as a heavier, slower drone. Its
 estimates for one area route and one waypoint mission at 3, 5, 8, 12 and

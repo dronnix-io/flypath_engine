@@ -1,0 +1,736 @@
+{
+ "source": "DJI Pilot 2 on a DJI RC Plus 2: area routes it made for the Matrice 3TD (drone 91 / sub 1, payload 81) and Matrice 30T (drone 67 / sub 1, payload 53), with IR only and with Wide + IR (2026-12-17)",
+ "note": "Pilot 2 adds one point after the lines, which is left out of the waypoints; distance and duration are Pilot 2's whole route. On the Matrice 3TD the last line stops 0.2 m short of the edge and then steps onto it, one point more than FlyPath's lines.",
+ "matrice3td_ir": {
+  "exterior": [
+   {
+    "longitude_deg": -0.153719887,
+    "latitude_deg": 51.088143087
+   },
+   {
+    "longitude_deg": -0.152074542,
+    "latitude_deg": 51.081604751
+   },
+   {
+    "longitude_deg": -0.157763526,
+    "latitude_deg": 51.081403343
+   },
+   {
+    "longitude_deg": -0.158823239,
+    "latitude_deg": 51.085431317
+   },
+   {
+    "longitude_deg": -0.158488875,
+    "latitude_deg": 51.088171889
+   }
+  ],
+  "settings": {
+   "altitude_m": 90.0,
+   "speed_m_s": 7.29909563064575,
+   "side_overlap_ratio": 0.7,
+   "front_overlap_ratio": 0.8,
+   "direction_deg": 171,
+   "margin_m": 0.0,
+   "shoot_type": "time"
+  },
+  "pilot2": {
+   "drone_enum": 91,
+   "drone_sub_enum": 1,
+   "payload_enum": 81,
+   "payload_sub_enum": 2,
+   "image_format": "ir",
+   "shoot_interval_s": 1.6639119386673,
+   "distance_m": 13191.21875,
+   "duration_s": 1829.88061523438,
+   "waypoints": [
+    {
+     "longitude_deg": -0.153971421,
+     "latitude_deg": 51.088144611
+    },
+    {
+     "longitude_deg": -0.152320373,
+     "latitude_deg": 51.081596058
+    },
+    {
+     "longitude_deg": -0.152647724,
+     "latitude_deg": 51.081584476
+    },
+    {
+     "longitude_deg": -0.154302245,
+     "latitude_deg": 51.088146614
+    },
+    {
+     "longitude_deg": -0.15463307,
+     "latitude_deg": 51.088148616
+    },
+    {
+     "longitude_deg": -0.152975076,
+     "latitude_deg": 51.081572892
+    },
+    {
+     "longitude_deg": -0.153302426,
+     "latitude_deg": 51.081561308
+    },
+    {
+     "longitude_deg": -0.154963894,
+     "latitude_deg": 51.088150618
+    },
+    {
+     "longitude_deg": -0.155294718,
+     "latitude_deg": 51.088152618
+    },
+    {
+     "longitude_deg": -0.153629777,
+     "latitude_deg": 51.081549723
+    },
+    {
+     "longitude_deg": -0.153957128,
+     "latitude_deg": 51.081538137
+    },
+    {
+     "longitude_deg": -0.155625542,
+     "latitude_deg": 51.088154618
+    },
+    {
+     "longitude_deg": -0.155956367,
+     "latitude_deg": 51.088156616
+    },
+    {
+     "longitude_deg": -0.154284478,
+     "latitude_deg": 51.08152655
+    },
+    {
+     "longitude_deg": -0.154611828,
+     "latitude_deg": 51.081514962
+    },
+    {
+     "longitude_deg": -0.156287191,
+     "latitude_deg": 51.088158614
+    },
+    {
+     "longitude_deg": -0.156618016,
+     "latitude_deg": 51.088160611
+    },
+    {
+     "longitude_deg": -0.154939179,
+     "latitude_deg": 51.081503373
+    },
+    {
+     "longitude_deg": -0.155266528,
+     "latitude_deg": 51.081491783
+    },
+    {
+     "longitude_deg": -0.15694884,
+     "latitude_deg": 51.088162607
+    },
+    {
+     "longitude_deg": -0.157279664,
+     "latitude_deg": 51.088164601
+    },
+    {
+     "longitude_deg": -0.155593878,
+     "latitude_deg": 51.081480193
+    },
+    {
+     "longitude_deg": -0.155921228,
+     "latitude_deg": 51.081468601
+    },
+    {
+     "longitude_deg": -0.157610489,
+     "latitude_deg": 51.088166595
+    },
+    {
+     "longitude_deg": -0.157941314,
+     "latitude_deg": 51.088168588
+    },
+    {
+     "longitude_deg": -0.156248577,
+     "latitude_deg": 51.081457009
+    },
+    {
+     "longitude_deg": -0.156575927,
+     "latitude_deg": 51.081445415
+    },
+    {
+     "longitude_deg": -0.158272138,
+     "latitude_deg": 51.08817058
+    },
+    {
+     "longitude_deg": -0.15852601,
+     "latitude_deg": 51.087867521
+    },
+    {
+     "longitude_deg": -0.156903276,
+     "latitude_deg": 51.081433821
+    },
+    {
+     "longitude_deg": -0.157230625,
+     "latitude_deg": 51.081422226
+    },
+    {
+     "longitude_deg": -0.15863369,
+     "latitude_deg": 51.086984945
+    },
+    {
+     "longitude_deg": -0.158741366,
+     "latitude_deg": 51.086102369
+    },
+    {
+     "longitude_deg": -0.157558421,
+     "latitude_deg": 51.081412406
+    },
+    {
+     "longitude_deg": -0.157557973,
+     "latitude_deg": 51.08141063
+    }
+   ]
+  }
+ },
+ "matrice3td_wide_ir": {
+  "exterior": [
+   {
+    "longitude_deg": -0.153719887,
+    "latitude_deg": 51.088143087
+   },
+   {
+    "longitude_deg": -0.152074542,
+    "latitude_deg": 51.081604751
+   },
+   {
+    "longitude_deg": -0.157763526,
+    "latitude_deg": 51.081403343
+   },
+   {
+    "longitude_deg": -0.158823239,
+    "latitude_deg": 51.085431317
+   },
+   {
+    "longitude_deg": -0.158488875,
+    "latitude_deg": 51.088171889
+   }
+  ],
+  "settings": {
+   "altitude_m": 89.9999923706055,
+   "speed_m_s": 7.29909563064575,
+   "side_overlap_ratio": 0.7,
+   "front_overlap_ratio": 0.8,
+   "direction_deg": 171,
+   "margin_m": 0.0,
+   "shoot_type": "time"
+  },
+  "pilot2": {
+   "drone_enum": 91,
+   "drone_sub_enum": 1,
+   "payload_enum": 81,
+   "payload_sub_enum": 2,
+   "image_format": "ir,visable",
+   "shoot_interval_s": 1.66391181945801,
+   "distance_m": 13191.21875,
+   "duration_s": 1829.88061523438,
+   "waypoints": [
+    {
+     "longitude_deg": -0.153971421,
+     "latitude_deg": 51.088144611
+    },
+    {
+     "longitude_deg": -0.152320373,
+     "latitude_deg": 51.081596058
+    },
+    {
+     "longitude_deg": -0.152647725,
+     "latitude_deg": 51.081584476
+    },
+    {
+     "longitude_deg": -0.154302246,
+     "latitude_deg": 51.088146614
+    },
+    {
+     "longitude_deg": -0.15463307,
+     "latitude_deg": 51.088148616
+    },
+    {
+     "longitude_deg": -0.152975076,
+     "latitude_deg": 51.081572892
+    },
+    {
+     "longitude_deg": -0.153302427,
+     "latitude_deg": 51.081561308
+    },
+    {
+     "longitude_deg": -0.154963894,
+     "latitude_deg": 51.088150618
+    },
+    {
+     "longitude_deg": -0.155294718,
+     "latitude_deg": 51.088152618
+    },
+    {
+     "longitude_deg": -0.153629777,
+     "latitude_deg": 51.081549723
+    },
+    {
+     "longitude_deg": -0.153957128,
+     "latitude_deg": 51.081538137
+    },
+    {
+     "longitude_deg": -0.155625543,
+     "latitude_deg": 51.088154618
+    },
+    {
+     "longitude_deg": -0.155956367,
+     "latitude_deg": 51.088156616
+    },
+    {
+     "longitude_deg": -0.154284478,
+     "latitude_deg": 51.08152655
+    },
+    {
+     "longitude_deg": -0.154611828,
+     "latitude_deg": 51.081514962
+    },
+    {
+     "longitude_deg": -0.156287191,
+     "latitude_deg": 51.088158614
+    },
+    {
+     "longitude_deg": -0.156618016,
+     "latitude_deg": 51.088160611
+    },
+    {
+     "longitude_deg": -0.154939179,
+     "latitude_deg": 51.081503373
+    },
+    {
+     "longitude_deg": -0.155266528,
+     "latitude_deg": 51.081491783
+    },
+    {
+     "longitude_deg": -0.15694884,
+     "latitude_deg": 51.088162607
+    },
+    {
+     "longitude_deg": -0.157279664,
+     "latitude_deg": 51.088164601
+    },
+    {
+     "longitude_deg": -0.155593878,
+     "latitude_deg": 51.081480193
+    },
+    {
+     "longitude_deg": -0.155921228,
+     "latitude_deg": 51.081468601
+    },
+    {
+     "longitude_deg": -0.157610489,
+     "latitude_deg": 51.088166595
+    },
+    {
+     "longitude_deg": -0.157941313,
+     "latitude_deg": 51.088168588
+    },
+    {
+     "longitude_deg": -0.156248577,
+     "latitude_deg": 51.081457009
+    },
+    {
+     "longitude_deg": -0.156575926,
+     "latitude_deg": 51.081445415
+    },
+    {
+     "longitude_deg": -0.158272138,
+     "latitude_deg": 51.08817058
+    },
+    {
+     "longitude_deg": -0.15852601,
+     "latitude_deg": 51.087867521
+    },
+    {
+     "longitude_deg": -0.156903275,
+     "latitude_deg": 51.081433821
+    },
+    {
+     "longitude_deg": -0.157230624,
+     "latitude_deg": 51.081422226
+    },
+    {
+     "longitude_deg": -0.15863369,
+     "latitude_deg": 51.086984945
+    },
+    {
+     "longitude_deg": -0.158741366,
+     "latitude_deg": 51.08610237
+    },
+    {
+     "longitude_deg": -0.157558421,
+     "latitude_deg": 51.081412406
+    },
+    {
+     "longitude_deg": -0.157557973,
+     "latitude_deg": 51.08141063
+    }
+   ]
+  }
+ },
+ "matrice30t_ir": {
+  "exterior": [
+   {
+    "longitude_deg": -0.153719887,
+    "latitude_deg": 51.088143087
+   },
+   {
+    "longitude_deg": -0.152074542,
+    "latitude_deg": 51.081604751
+   },
+   {
+    "longitude_deg": -0.157763526,
+    "latitude_deg": 51.081403343
+   },
+   {
+    "longitude_deg": -0.158823239,
+    "latitude_deg": 51.085431317
+   },
+   {
+    "longitude_deg": -0.158488875,
+    "latitude_deg": 51.088171889
+   }
+  ],
+  "settings": {
+   "altitude_m": 89.9999923706055,
+   "speed_m_s": 6.06949138641357,
+   "side_overlap_ratio": 0.7,
+   "front_overlap_ratio": 0.8,
+   "direction_deg": 171,
+   "margin_m": 0.0,
+   "shoot_type": "time"
+  },
+  "pilot2": {
+   "drone_enum": 67,
+   "drone_sub_enum": 1,
+   "payload_enum": 53,
+   "payload_sub_enum": 2,
+   "image_format": "ir",
+   "shoot_interval_s": 2.00099992752075,
+   "distance_m": 13191.21875,
+   "duration_s": 2208.4228515625,
+   "waypoints": [
+    {
+     "longitude_deg": -0.153971421,
+     "latitude_deg": 51.088144611
+    },
+    {
+     "longitude_deg": -0.152320373,
+     "latitude_deg": 51.081596058
+    },
+    {
+     "longitude_deg": -0.152647725,
+     "latitude_deg": 51.081584476
+    },
+    {
+     "longitude_deg": -0.154302246,
+     "latitude_deg": 51.088146614
+    },
+    {
+     "longitude_deg": -0.15463307,
+     "latitude_deg": 51.088148616
+    },
+    {
+     "longitude_deg": -0.152975076,
+     "latitude_deg": 51.081572892
+    },
+    {
+     "longitude_deg": -0.153302427,
+     "latitude_deg": 51.081561308
+    },
+    {
+     "longitude_deg": -0.154963894,
+     "latitude_deg": 51.088150618
+    },
+    {
+     "longitude_deg": -0.155294718,
+     "latitude_deg": 51.088152618
+    },
+    {
+     "longitude_deg": -0.153629777,
+     "latitude_deg": 51.081549723
+    },
+    {
+     "longitude_deg": -0.153957128,
+     "latitude_deg": 51.081538137
+    },
+    {
+     "longitude_deg": -0.155625543,
+     "latitude_deg": 51.088154618
+    },
+    {
+     "longitude_deg": -0.155956367,
+     "latitude_deg": 51.088156616
+    },
+    {
+     "longitude_deg": -0.154284478,
+     "latitude_deg": 51.08152655
+    },
+    {
+     "longitude_deg": -0.154611828,
+     "latitude_deg": 51.081514962
+    },
+    {
+     "longitude_deg": -0.156287191,
+     "latitude_deg": 51.088158614
+    },
+    {
+     "longitude_deg": -0.156618016,
+     "latitude_deg": 51.088160611
+    },
+    {
+     "longitude_deg": -0.154939179,
+     "latitude_deg": 51.081503373
+    },
+    {
+     "longitude_deg": -0.155266528,
+     "latitude_deg": 51.081491783
+    },
+    {
+     "longitude_deg": -0.15694884,
+     "latitude_deg": 51.088162607
+    },
+    {
+     "longitude_deg": -0.157279664,
+     "latitude_deg": 51.088164601
+    },
+    {
+     "longitude_deg": -0.155593878,
+     "latitude_deg": 51.081480193
+    },
+    {
+     "longitude_deg": -0.155921228,
+     "latitude_deg": 51.081468601
+    },
+    {
+     "longitude_deg": -0.157610489,
+     "latitude_deg": 51.088166595
+    },
+    {
+     "longitude_deg": -0.157941313,
+     "latitude_deg": 51.088168588
+    },
+    {
+     "longitude_deg": -0.156248577,
+     "latitude_deg": 51.081457009
+    },
+    {
+     "longitude_deg": -0.156575926,
+     "latitude_deg": 51.081445415
+    },
+    {
+     "longitude_deg": -0.158272138,
+     "latitude_deg": 51.08817058
+    },
+    {
+     "longitude_deg": -0.15852601,
+     "latitude_deg": 51.087867521
+    },
+    {
+     "longitude_deg": -0.156903275,
+     "latitude_deg": 51.081433821
+    },
+    {
+     "longitude_deg": -0.157230624,
+     "latitude_deg": 51.081422226
+    },
+    {
+     "longitude_deg": -0.15863369,
+     "latitude_deg": 51.086984945
+    },
+    {
+     "longitude_deg": -0.158741366,
+     "latitude_deg": 51.08610237
+    },
+    {
+     "longitude_deg": -0.157557973,
+     "latitude_deg": 51.08141063
+    }
+   ]
+  }
+ },
+ "matrice30t_wide_ir": {
+  "exterior": [
+   {
+    "longitude_deg": -0.153719887,
+    "latitude_deg": 51.088143087
+   },
+   {
+    "longitude_deg": -0.152074542,
+    "latitude_deg": 51.081604751
+   },
+   {
+    "longitude_deg": -0.157763526,
+    "latitude_deg": 51.081403343
+   },
+   {
+    "longitude_deg": -0.158823239,
+    "latitude_deg": 51.085431317
+   },
+   {
+    "longitude_deg": -0.158488875,
+    "latitude_deg": 51.088171889
+   }
+  ],
+  "settings": {
+   "altitude_m": 89.9999847412109,
+   "speed_m_s": 6.06949090957642,
+   "side_overlap_ratio": 0.7,
+   "front_overlap_ratio": 0.8,
+   "direction_deg": 171,
+   "margin_m": 0.0,
+   "shoot_type": "time"
+  },
+  "pilot2": {
+   "drone_enum": 67,
+   "drone_sub_enum": 1,
+   "payload_enum": 53,
+   "payload_sub_enum": 2,
+   "image_format": "ir,wide",
+   "shoot_interval_s": 2.00099992752075,
+   "distance_m": 13191.21875,
+   "duration_s": 2208.4228515625,
+   "waypoints": [
+    {
+     "longitude_deg": -0.153971422,
+     "latitude_deg": 51.088144611
+    },
+    {
+     "longitude_deg": -0.152320374,
+     "latitude_deg": 51.081596058
+    },
+    {
+     "longitude_deg": -0.152647725,
+     "latitude_deg": 51.081584476
+    },
+    {
+     "longitude_deg": -0.154302246,
+     "latitude_deg": 51.088146614
+    },
+    {
+     "longitude_deg": -0.15463307,
+     "latitude_deg": 51.088148616
+    },
+    {
+     "longitude_deg": -0.152975076,
+     "latitude_deg": 51.081572892
+    },
+    {
+     "longitude_deg": -0.153302427,
+     "latitude_deg": 51.081561308
+    },
+    {
+     "longitude_deg": -0.154963894,
+     "latitude_deg": 51.088150618
+    },
+    {
+     "longitude_deg": -0.155294718,
+     "latitude_deg": 51.088152618
+    },
+    {
+     "longitude_deg": -0.153629777,
+     "latitude_deg": 51.081549723
+    },
+    {
+     "longitude_deg": -0.153957128,
+     "latitude_deg": 51.081538137
+    },
+    {
+     "longitude_deg": -0.155625543,
+     "latitude_deg": 51.088154618
+    },
+    {
+     "longitude_deg": -0.155956367,
+     "latitude_deg": 51.088156616
+    },
+    {
+     "longitude_deg": -0.154284478,
+     "latitude_deg": 51.08152655
+    },
+    {
+     "longitude_deg": -0.154611828,
+     "latitude_deg": 51.081514962
+    },
+    {
+     "longitude_deg": -0.156287191,
+     "latitude_deg": 51.088158614
+    },
+    {
+     "longitude_deg": -0.156618016,
+     "latitude_deg": 51.088160611
+    },
+    {
+     "longitude_deg": -0.154939179,
+     "latitude_deg": 51.081503373
+    },
+    {
+     "longitude_deg": -0.155266528,
+     "latitude_deg": 51.081491783
+    },
+    {
+     "longitude_deg": -0.15694884,
+     "latitude_deg": 51.088162607
+    },
+    {
+     "longitude_deg": -0.157279664,
+     "latitude_deg": 51.088164601
+    },
+    {
+     "longitude_deg": -0.155593878,
+     "latitude_deg": 51.081480193
+    },
+    {
+     "longitude_deg": -0.155921228,
+     "latitude_deg": 51.081468601
+    },
+    {
+     "longitude_deg": -0.157610489,
+     "latitude_deg": 51.088166595
+    },
+    {
+     "longitude_deg": -0.157941313,
+     "latitude_deg": 51.088168588
+    },
+    {
+     "longitude_deg": -0.156248577,
+     "latitude_deg": 51.081457009
+    },
+    {
+     "longitude_deg": -0.156575926,
+     "latitude_deg": 51.081445415
+    },
+    {
+     "longitude_deg": -0.158272138,
+     "latitude_deg": 51.08817058
+    },
+    {
+     "longitude_deg": -0.15852601,
+     "latitude_deg": 51.087867522
+    },
+    {
+     "longitude_deg": -0.156903275,
+     "latitude_deg": 51.081433821
+    },
+    {
+     "longitude_deg": -0.157230624,
+     "latitude_deg": 51.081422226
+    },
+    {
+     "longitude_deg": -0.15863369,
+     "latitude_deg": 51.086984946
+    },
+    {
+     "longitude_deg": -0.158741366,
+     "latitude_deg": 51.08610237
+    },
+    {
+     "longitude_deg": -0.157557973,
+     "latitude_deg": 51.08141063
+    }
+   ]
+  }
+ }
+}

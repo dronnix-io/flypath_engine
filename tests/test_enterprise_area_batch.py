@@ -92,8 +92,8 @@ def test_mavic_3t_and_matrice_3td_wide_map_with_12_mp_photos():
 
 
 def test_pilot2_rebuilt_ir_routes_with_payload_sub_0_on_the_wide_layout():
-    # Evidence for the open IR payload sub code: these IR routes came back with
-    # the Wide lines, so sub 0 does not select the thermal camera in Pilot 2.
+    # Why IR writes payload sub 2: these IR routes came back with the Wide
+    # lines, so sub 0 does not select the thermal camera in Pilot 2.
     for ir, wide in (("mavic3t-ir-payload-sub-0", "mavic3t-wide"),
                      ("matrice3td-ir-payload-sub-0", "matrice3td-wide"),
                      ("matrice30t-ir-payload-sub-0", "matrice30t-wide")):
