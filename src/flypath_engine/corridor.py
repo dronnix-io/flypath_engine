@@ -276,7 +276,7 @@ def _prepare(request, engine_version=None):
     return {"line": line, "breaks": breaks, "width": width, "altitude": altitude, "speed": speed,
             "spacing": max(footprint * (1 - overlap), .5), "footprint": footprint,
             "mode": capture["mode"], "interval": interval, "shot_spacing": shot_spacing,
-            "allowance": stop_allowance(speed, interval, engine_version), "limit": limit, "requested": requested,
+            "allowance": stop_allowance(speed, interval, engine_version, aircraft), "limit": limit, "requested": requested,
             "split_enabled": split["enabled"], "reverse": _optional_bool(request.get("reverse_route", False), "reverse_route"),
             "turn": turn, "finish": finish, "locations": locations,
             "budget": aircraft["battery_safe_min"] * 60, "terrain": terrain,

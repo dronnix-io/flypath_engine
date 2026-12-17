@@ -458,6 +458,12 @@ Rules:
   divided by the speed. Time is route length / speed + 1.5 s start hovers +
   (0.3565 x speed - 2.5448) s per coordinated turn. Photos are time /
   interval rounded up (`shoot_type: time`) or distance / spacing rounded up.
+- A profile whose `aircraft` carries `pilot2_timing` (the Matrice 30 and 30T)
+  is timed as Pilot 2 times that drone, on area and linear routes: from rest
+  to rest, each straight part flown at `acceleration_m_s2`, each coordinated
+  turn on its arc (radius = damping / tan(deviation / 2)) at no more than
+  sqrt(`turn_lateral_m_s2` x radius), plus `start_hover_s` (0: Pilot 2 writes
+  no start actions for these drones).
 - DJI Pilot 2 has no cross-hatch (double grid) for a 2D area route, so the
   request has none.
 - Batteries (`statistics.batteries_needed`, a close estimate): the route is
@@ -577,6 +583,11 @@ interval, nor than 5.85 s together with the point's hover (orbit ring starts,
 panorama points, oblique pass starts). `capture_allowance_seconds` is what that
 adds to d / v; hovers count as before, and splitting uses the same time.
 `mission_statistics` takes the legs as equal (route distance / (photos - 1)).
+From engine 2.4.2 a profile whose `aircraft` carries `pilot2_timing` uses its
+own `acceleration_m_s2` and `waypoint_stop_s` instead of 3.8 and 1.7
+(Matrice 30 and 30T: 2.0 m/s2 and 1.31 s); `mission_statistics` takes them as
+its optional `motion` (acceleration, stop). Replays of results saved by
+earlier engines keep 3.8 and 1.7.
 
 The rule was measured on DJI Pilot 2's own estimates for Matrice 4E waypoint
 missions (5 to 21 m/s, within 2 %); the 5.85 s minimum on orbits and a
@@ -633,10 +644,23 @@ footprint of Pilot 2's rebuild (`pilot2_footprint_per_m` 1.193548 by
 0.896313; GSD 4.62 cm/px). The Mavic 3M writes drone sub code 2, as Pilot 2
 does when it saves the route. The Matrice 30 and 30T Wide camera already
 matched. Pilot 2 rebuilt IR routes written with payload sub code 0 on the
-Wide layout, so the IR sub codes of the Mavic 3T, Matrice 3TD and Matrice 30T
-are still open. `profile_version` and the contract are unchanged, results
-saved by earlier contract 2 engines replay as before, and v2.4.2 plans full
-auto with the same stop rule as v2.4.0.
+Wide layout. The Mavic 3T IR and Wide + IR sensors write payload sub code 2,
+as Pilot 2 wrote on a Mavic 3T route it made with IR only and on one switched
+to Wide + IR; their thermal optics match Pilot 2's lines, and the photo
+spacing along the lines is 0.674727 x altitude. The IR sub codes of the
+Matrice 3TD and Matrice 30T are still open.
+
+DJI Pilot 2 times the Matrice 30 and 30T as a heavier, slower drone. Its
+estimates for one area route and one waypoint mission at 3, 5, 8, 12 and
+15 m/s fit an acceleration of 2.0 m/s2, a turn speed of
+sqrt(1.95 x radius) and a 1.31 s stop per waypoint, with no start hovers:
+within 1.1 s on the area route and 0.3 s on the waypoint mission, where the
+shared rules ran up to 34 s and 108 s short. Their profiles carry these
+values as the optional `aircraft.pilot2_timing`; the other profiles keep the
+shared rules. `profile_version` and the contract are unchanged (the field is
+additive and optional), results saved by earlier contract 2 engines replay as
+before, and v2.4.2 plans full auto with the same stop rule as v2.4.0 for
+every other drone.
 
 ## Ownership
 

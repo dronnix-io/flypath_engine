@@ -9,6 +9,8 @@ is negative because the drone cuts each corner."""
 import bisect
 import math
 
+from . import sphere
+
 START_HOVER_S = 1.5            # the 0.5 s and 1 s hovers of the start action group
 TURN_SECONDS_PER_MS = 0.3565   # per coordinated turn, per m/s of speed
 TURN_SECONDS_OFFSET = -2.5448  # per coordinated turn
@@ -41,6 +43,85 @@ def corner_seconds(speed_m_s, deviation_rad, damping_m):
     turn_speed = min(speed_m_s, math.sqrt(CORNER_LATERAL_M_S2 * radius))
     return (CORNER_SLOWDOWN_S_PER_MS * (speed_m_s - turn_speed)
             - (2 * damping_m - radius * deviation_rad) / speed_m_s)
+
+
+# Pilot 2 times the Matrice 30 and 30T otherwise (RC Plus 2, 2026-12-17, area
+# routes at 3 to 15 m/s within 1 s): as a flight that starts and ends at rest,
+# flies each straight part with the aircraft's acceleration, and on each
+# coordinated turn's arc slows to what its sideways acceleration allows. Their
+# profiles carry `pilot2_timing` (acceleration_m_s2, turn_lateral_m_s2,
+# start_hover_s; waypoint_stop_s is for Waypoint missions); the other profiles
+# keep the laws above.
+
+def own_motion(aircraft):
+    """The aircraft's `pilot2_timing`, or None for the shared laws."""
+    return (aircraft or {}).get("pilot2_timing") or None
+
+
+def turn_damping_m(leg_before_m, leg_after_m):
+    """Pilot 2's coordinated-turn damping distance at a waypoint: a third of
+    the shorter neighbouring leg, up to 10 m."""
+    return min(10.0, min(leg_before_m, leg_after_m) / 3)
+
+
+def _straight_seconds(length_m, entry_m_s, exit_m_s, speed_m_s, acceleration):
+    """A straight part from one speed to another, at most `speed_m_s`."""
+    if length_m <= 0:
+        return 0.0
+    up = (speed_m_s ** 2 - entry_m_s ** 2) / (2 * acceleration)
+    down = (speed_m_s ** 2 - exit_m_s ** 2) / (2 * acceleration)
+    if up + down <= length_m:
+        return ((speed_m_s - entry_m_s) + (speed_m_s - exit_m_s)) / acceleration + (length_m - up - down) / speed_m_s
+    peak = math.sqrt(max(entry_m_s ** 2, exit_m_s ** 2,
+                         (2 * acceleration * length_m + entry_m_s ** 2 + exit_m_s ** 2) / 2))
+    return (max(0.0, peak - entry_m_s) + max(0.0, peak - exit_m_s)) / acceleration
+
+
+def flown_seconds(legs, deviations, speed_m_s, motion):
+    """Seconds to fly a route of straight `legs`, turning by `deviations`
+    (radians, one per interior waypoint) on coordinated turns, from rest to
+    rest, with the aircraft's `motion` (its pilot2_timing)."""
+    acceleration = float(motion["acceleration_m_s2"])
+    lateral = float(motion["turn_lateral_m_s2"])
+    count = len(legs) + 1
+    tangent, arc, turn_speed = [0.0] * count, [0.0] * count, [0.0] * count
+    for index in range(1, count - 1):
+        deviation = deviations[index - 1]
+        turn_speed[index] = speed_m_s
+        damping = turn_damping_m(legs[index - 1], legs[index])
+        if deviation < 1e-9 or damping <= 0:
+            continue
+        radius = damping / math.tan(deviation / 2)
+        tangent[index], arc[index] = damping, radius * deviation
+        turn_speed[index] = min(speed_m_s, math.sqrt(lateral * radius))
+    seconds = float(motion.get("start_hover_s", 0.0))
+    for index, leg in enumerate(legs):
+        seconds += _straight_seconds(leg - tangent[index] - tangent[index + 1],
+                                     turn_speed[index], turn_speed[index + 1], speed_m_s, acceleration)
+    return seconds + math.fsum(arc[index] / turn_speed[index]
+                               for index in range(1, count - 1) if arc[index] and turn_speed[index] > 0)
+
+
+def sphere_flown_seconds(positions, speed_m_s, motion):
+    """flown_seconds for route positions on Pilot 2's sphere."""
+    legs = [sphere.haversine_m(a, b) for a, b in zip(positions, positions[1:])]
+    deviations = []
+    for index in range(1, len(positions) - 1):
+        before = sphere.bearing_deg(positions[index - 1], positions[index])
+        after = sphere.bearing_deg(positions[index], positions[index + 1])
+        deviations.append(math.radians(abs((after - before + 540) % 360 - 180)))
+    return flown_seconds(legs, deviations, speed_m_s, motion)
+
+
+def plane_flown_seconds(points, speed_m_s, motion):
+    """flown_seconds for route points on a local metric plane."""
+    legs = [math.dist(a, b) for a, b in zip(points, points[1:])]
+    deviations = []
+    for index in range(1, len(points) - 1):
+        (x0, y0), (x1, y1), (x2, y2) = points[index - 1], points[index], points[index + 1]
+        turn = math.atan2(y2 - y1, x2 - x1) - math.atan2(y1 - y0, x1 - x0)
+        deviations.append(abs((turn + math.pi) % (2 * math.pi) - math.pi))
+    return flown_seconds(legs, deviations, speed_m_s, motion)
 
 
 # Battery estimate. A close estimate only: wind and temperature change real use.

@@ -786,7 +786,8 @@
       "battery_time_min": 41,
       "signal_range_km": 15.0,
       "battery_safe_min": 29,
-      "default_speed_ms": 10
+      "default_speed_ms": 10,
+      "pilot2_timing": {"acceleration_m_s2": 2.0, "turn_lateral_m_s2": 1.95, "start_hover_s": 0, "waypoint_stop_s": 1.31}
     },
     "camera": {
       "sensor_width_mm": 6.4,
@@ -803,7 +804,7 @@
     },
     "available": true,
     "website_code": "matrice30",
-    "verified": "drone 67 / sub 0 and payload 52 / sub 0, imageFormat wide, confirmed on a DJI RC Plus 2 (2026-12-15): Pilot 2 opened FlyPath System and Waypoint routes as a Matrice 30, kept the codes on save, showed GSD 3.56 cm/px and rebuilt the area route on FlyPath's lines (6 lines, 45 photos). Pilot 2's flight time is about 5 s longer on that route. Shot interval is an estimate.",
+    "verified": "drone 67 / sub 0 and payload 52 / sub 0, imageFormat wide, confirmed on a DJI RC Plus 2 (2026-12-15): Pilot 2 opened FlyPath System and Waypoint routes as a Matrice 30, kept the codes on save, showed GSD 3.56 cm/px and rebuilt the area route on FlyPath's lines (6 lines, 45 photos). Pilot 2 times the Matrice 30 with its own motion (pilot2_timing, 2026-12-17): one area route and one waypoint mission saved at 3 to 15 m/s fit 2.0 m/s2 acceleration, turns at sqrt(1.95 x radius), a 1.31 s stop per waypoint and no start hovers (Pilot 2 writes no start actions and takes timed photos as takePhoto). Shot interval is an estimate.",
     "notes": "Matrice 30, DJI Pilot 2, DJI RC Plus. Wide 1/2in 12 MP (4000x3000, 4.5 mm, 24 mm equiv, electronic shutter). DJI says the M30 series is not designed for aerial surveying. 23 m/s, 41 min, 15 km.",
     "info": "1/2\" CMOS  ·  12 MP  ·  24 mm equiv (enterprise)"
   },
@@ -818,7 +819,8 @@
       "battery_time_min": 41,
       "signal_range_km": 15.0,
       "battery_safe_min": 29,
-      "default_speed_ms": 10
+      "default_speed_ms": 10,
+      "pilot2_timing": {"acceleration_m_s2": 2.0, "turn_lateral_m_s2": 1.95, "start_hover_s": 0, "waypoint_stop_s": 1.31}
     },
     "camera": {
       "sensor_width_mm": 6.4,
@@ -885,7 +887,7 @@
     ],
     "available": true,
     "website_code": "matrice30t",
-    "verified": "drone 67 / sub 1 and payload 53 / sub 0, imageFormat wide / ir / wide,ir, confirmed on a DJI RC Plus 2 (2026-12-15): Pilot 2 opened FlyPath System and Waypoint routes as a Matrice 30T, kept the codes on save, showed GSD 3.56 cm/px for Wide and rebuilt the Wide area route on FlyPath's lines (6 lines, 45 photos). IR routes written with payload sub 0 were rebuilt by Pilot 2 with the Wide layout, so the IR payload sub code is still open. Shot intervals are estimates.",
+    "verified": "drone 67 / sub 1 and payload 53 / sub 0, imageFormat wide / ir / wide,ir, confirmed on a DJI RC Plus 2 (2026-12-15): Pilot 2 opened FlyPath System and Waypoint routes as a Matrice 30T, kept the codes on save, showed GSD 3.56 cm/px for Wide and rebuilt the Wide area route on FlyPath's lines (6 lines, 45 photos). IR routes written with payload sub 0 were rebuilt by Pilot 2 with the Wide layout, so the IR payload sub code is still open. Timed like the Matrice 30 (same airframe, pilot2_timing): Pilot 2's 5 m/s area routes for the 30T matched the Matrice 30's to the second. Shot intervals are estimates.",
     "notes": "Matrice 30T, DJI Pilot 2, DJI RC Plus. Wide 1/2in 12 MP (4000x3000, 4.5 mm), IR 640x512 12 um (9.1 mm, 40 mm equiv), or Wide + IR. DJI says the M30 series is not designed for aerial surveying. 23 m/s, 41 min, 15 km.",
     "info": "12 MP wide + 640x512 thermal (enterprise)"
   }
