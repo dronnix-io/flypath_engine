@@ -583,7 +583,7 @@ interval, nor than 5.85 s together with the point's hover (orbit ring starts,
 panorama points, oblique pass starts). `capture_allowance_seconds` is what that
 adds to d / v; hovers count as before, and splitting uses the same time.
 `mission_statistics` takes the legs as equal (route distance / (photos - 1)).
-From engine 2.4.2 a profile whose `aircraft` carries `pilot2_timing` uses its
+From engine 2.5.1 a profile whose `aircraft` carries `pilot2_timing` uses its
 own `acceleration_m_s2` and `waypoint_stop_s` instead of 3.8 and 1.7
 (Matrice 30 and 30T: 2.0 m/s2 and 1.31 s); `mission_statistics` takes them as
 its optional `motion` (acceleration, stop). Replays of results saved by
@@ -621,9 +621,9 @@ footprint. IR and Wide + IR keep sub 2. `profile_version` and the contract are u
 v2.4.0 replay as before, and v2.4.1 plans full auto with the same stop rule as
 v2.4.0.
 
-## Engine v2.4.2
+## Engine v2.5.1
 
-Engine release `v2.4.2` brings the DJI Matrice 4D and 4TD profiles in line
+Engine release `v2.5.1` brings the DJI Matrice 4D and 4TD profiles in line
 with DJI Pilot 2, checked on a DJI RC Plus 2. The Matrice 4TD Wide camera
 (`matrice4td` and `matrice4td-wide`) is the Matrice 4T Wide camera: 12 MP
 photos (4032 x 3024), GSD 3.56 cm/px at 100 m, the same
@@ -659,7 +659,7 @@ shared rules ran up to 34 s and 108 s short. Their profiles carry these
 values as the optional `aircraft.pilot2_timing`; the other profiles keep the
 shared rules. `profile_version` and the contract are unchanged (the field is
 additive and optional), results saved by earlier contract 2 engines replay as
-before, and v2.4.2 plans full auto with the same stop rule as v2.4.0 for
+before, and v2.5.1 plans full auto with the same stop rule as v2.4.0 for
 every other drone.
 
 ## Ownership
@@ -670,8 +670,10 @@ splitting, photo actions, geographic measurements, estimates, and planning
 warnings.
 
 The website and plugin own UI state, map drawing, persistence, sync,
-authentication, and KMZ serialization. KMZ writers serialize core decisions;
-they do not recalculate routes, splits, photo actions, or estimates.
+authentication, flight preparation, and file delivery. From engine 2.5.0,
+the separate [WPML export API](../README.md#dji-mission-export) serializes
+a prepared flight to KMZ bytes. The writers consume planning decisions and
+do not recalculate routes, splits, photo actions, or estimates.
 
 ## Errors
 

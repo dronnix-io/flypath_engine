@@ -1,5 +1,5 @@
 """The Matrice 4D and 4TD, checked against area routes DJI Pilot 2 rebuilt
-from FlyPath routes on an RC Plus 2 (engine 2.4.2)."""
+from FlyPath routes on an RC Plus 2 (engine 2.5.1)."""
 
 import json
 from pathlib import Path

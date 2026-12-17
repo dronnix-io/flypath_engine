@@ -1,5 +1,5 @@
 """The Mavic 3E, 3T, 3M and Matrice 3D, 3TD, 30, 30T, checked against area
-routes DJI Pilot 2 rebuilt from FlyPath routes on an RC Plus 2 (engine 2.4.2)."""
+routes DJI Pilot 2 rebuilt from FlyPath routes on an RC Plus 2 (engine 2.5.1)."""
 
 import json
 from pathlib import Path

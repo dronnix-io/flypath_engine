@@ -94,9 +94,9 @@ class WaypointStops:
 # longer) per photo waypoint. Their saved results replay with that rule.
 LEGACY_STOP_S = 2.5
 REPLAY_ENGINE_VERSIONS = ("0.4.0", "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.4.1",
-                          "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0", "2.4.1", "2.4.2")
+                          "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0", "2.4.1", "2.5.0", "2.5.1")
 # Engines that plan with the per-leg stop rule.
-STOP_RULE_ENGINE_VERSIONS = ("2.4.0", "2.4.1", "2.4.2")
+STOP_RULE_ENGINE_VERSIONS = ("2.4.0", "2.4.1", "2.5.0", "2.5.1")
 
 
 def legacy_engine(engine_version):
@@ -106,7 +106,7 @@ def legacy_engine(engine_version):
 
 # Engines that time a waypoint leg with the aircraft's own motion
 # (pilot2_timing: Matrice 30 and 30T); earlier ones replay with the shared rule.
-OWN_MOTION_ENGINE_VERSIONS = ("2.4.2",)
+OWN_MOTION_ENGINE_VERSIONS = ("2.5.1",)
 
 
 def stop_allowance(speed, interval, engine_version=None, aircraft=None):
