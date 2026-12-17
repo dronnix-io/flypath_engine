@@ -49,6 +49,7 @@ jobs:
       - run: python tests/test_profiles.py
       - run: python tests/test_planning.py
       - run: python tests/test_orbit.py
+      - run: python -m pytest -q tests/test_wpml.py tests/test_enterprise_area_m4t.py
       - run: python -m pytest -q tests/test_oblique.py tests/test_precision.py tests/test_panorama.py tests/test_corridor.py tests/test_corridor_coverage.py tests/test_split_performance.py tests/test_waypoint_limits.py tests/test_enterprise_area.py tests/test_enterprise_strip.py tests/test_enterprise_oblique.py tests/test_enterprise_waypoint_timing.py -k "not test_fast_140_replay_matches_frozen_result and not test_fast_pattern_takes_less_flying_than_full"
       # These contract-1 expectations record Windows native-library behavior.
       - if: runner.os == 'Windows'
@@ -75,6 +76,8 @@ jobs:
           smoke = (
               "import importlib.metadata, importlib.resources, flypath_engine; "
               "assert flypath_engine.__version__ == importlib.metadata.version('flypath-engine'); "
+              "from flypath_engine.wpml import export_kmz; "
+              "assert importlib.resources.files('flypath_engine').joinpath('wpml/COPYING').is_file(); "
               "assert importlib.resources.files('flypath_engine').joinpath('profiles/drones.json').is_file()"
           )
           for artifact in [*glob.glob("dist/*.tar.gz"), *glob.glob("dist/*.whl")]:

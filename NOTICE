@@ -2,3 +2,8 @@ FlyPath Engine
 Copyright 2026 Dronnix
 
 Originally developed by Alireza (@alireza7575).
+
+The flypath_engine.wpml package incorporates the FlyPath QGIS plugin's
+WPML writers (6.2.0, b2a8eb1), modified 2026-12-15 for in-memory export
+with engine profiles. This package remains under GPL-3.0-only.
+See src/flypath_engine/wpml/COPYING.
