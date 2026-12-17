@@ -651,7 +651,12 @@ spacing along the lines is 0.674727 x altitude. The Matrice 3TD and
 Matrice 30T IR and Wide + IR sensors do the same: Pilot 2 wrote payload sub
 code 2 on routes it made for each drone with IR only and with Wide + IR, and
 their lines (within 2 cm) and photo spacing match the Mavic 3T thermal
-camera.
+camera. The Matrice 4T writes drone sub code 1 instead of 0, as a Waypoint
+route Pilot 2 made for the 4T wrote and as Pilot 2 rewrites a 4T route on
+save; sub 0 is the Matrice 4E. Pilot 2 opened 4T routes with either code.
+Waypoint routes with Wide + IR on the Matrice 4T, 4TD, 3TD and 30T kept both
+lenses (route `imageFormat` and every `payloadLensIndex`) when Pilot 2 saved
+them.
 
 DJI Pilot 2 times the Matrice 30 and 30T as a heavier, slower drone. Its
 estimates for one area route and one waypoint mission at 3, 5, 8, 12 and

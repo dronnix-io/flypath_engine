@@ -57,6 +57,9 @@ def test_enterprise_sensor_profiles():
     assert name == "DJI Matrice 4T"
     assert m4t["camera"]["image_width_px"] == 4032
     assert (m4t["aircraft"]["drone_enum"], m4t["camera"]["payload_enum"]) == (99, 89)
+    # Drone sub 1 is the Matrice 4T, as Pilot 2 writes on save; 0 is the 4E.
+    assert m4t["aircraft"]["drone_sub_enum"] == 1
+    assert drone_profile("matrice4e")[1]["aircraft"]["drone_sub_enum"] == 0
 
     name, ir = drone_profile("matrice4t-ir")
     assert name == "DJI Matrice 4T"
