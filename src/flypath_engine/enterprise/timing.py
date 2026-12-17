@@ -98,6 +98,16 @@ def flown_seconds(legs, deviations, speed_m_s, motion):
         radius = damping / math.tan(deviation / 2)
         tangent[index], arc[index] = damping, radius * deviation
         turn_speed[index] = min(speed_m_s, math.sqrt(lateral * radius))
+    # No waypoint, a straight-through one included, is passed faster than
+    # the aircraft can reach from the waypoint before or brake from for the
+    # one after, over the straight parts between them.
+    straight = [leg - tangent[index] - tangent[index + 1] for index, leg in enumerate(legs)]
+    for index in range(1, count):
+        turn_speed[index] = min(turn_speed[index], math.sqrt(
+            turn_speed[index - 1] ** 2 + 2 * acceleration * max(0.0, straight[index - 1])))
+    for index in range(count - 2, -1, -1):
+        turn_speed[index] = min(turn_speed[index], math.sqrt(
+            turn_speed[index + 1] ** 2 + 2 * acceleration * max(0.0, straight[index])))
     seconds = float(motion.get("start_hover_s", 0.0))
     for index, leg in enumerate(legs):
         seconds += _straight_seconds(leg - tangent[index] - tangent[index + 1],

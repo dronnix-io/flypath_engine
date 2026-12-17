@@ -462,8 +462,10 @@ Rules:
   is timed as Pilot 2 times that drone, on area and linear routes: from rest
   to rest, each straight part flown at `acceleration_m_s2`, each coordinated
   turn on its arc (radius = damping / tan(deviation / 2)) at no more than
-  sqrt(`turn_lateral_m_s2` x radius), plus `start_hover_s` (0: Pilot 2 writes
-  no start actions for these drones). A `pilot2_timing` without
+  sqrt(`turn_lateral_m_s2` x radius), and no waypoint (a straight-through one
+  included) faster than the aircraft can reach from the waypoint before or
+  brake from for the one after, plus `start_hover_s` (0: Pilot 2 writes no
+  start actions for these drones). A `pilot2_timing` without
   `acceleration_m_s2` (Matrice 4D and 4TD: Waypoint values only) leaves these
   routes on the shared laws above.
 - DJI Pilot 2 has no cross-hatch (double grid) for a 2D area route, so the
