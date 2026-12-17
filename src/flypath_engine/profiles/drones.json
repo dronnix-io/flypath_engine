@@ -368,7 +368,8 @@
       "battery_time_min": 54,
       "signal_range_km": 25.0,
       "battery_safe_min": 38,
-      "default_speed_ms": 10
+      "default_speed_ms": 10,
+      "pilot2_timing": {"waypoint_acceleration_m_s2": 2.56, "waypoint_stop_s": 1.59, "waypoint_min_point_s": 6.98}
     },
     "camera": {
       "sensor_width_mm": 17.3,
@@ -401,7 +402,8 @@
       "battery_time_min": 54,
       "signal_range_km": 25.0,
       "battery_safe_min": 38,
-      "default_speed_ms": 10
+      "default_speed_ms": 10,
+      "pilot2_timing": {"waypoint_acceleration_m_s2": 2.56, "waypoint_stop_s": 1.59, "waypoint_min_point_s": 6.98}
     },
     "camera": {
       "sensor_width_mm": 9.6,
@@ -789,7 +791,7 @@
       "signal_range_km": 15.0,
       "battery_safe_min": 29,
       "default_speed_ms": 10,
-      "pilot2_timing": {"acceleration_m_s2": 2.0, "turn_lateral_m_s2": 1.95, "start_hover_s": 0, "waypoint_stop_s": 1.31}
+      "pilot2_timing": {"acceleration_m_s2": 2.0, "turn_lateral_m_s2": 1.95, "start_hover_s": 0, "waypoint_stop_s": 1.31, "waypoint_min_point_s": 7.98}
     },
     "camera": {
       "sensor_width_mm": 6.4,
@@ -822,7 +824,7 @@
       "signal_range_km": 15.0,
       "battery_safe_min": 29,
       "default_speed_ms": 10,
-      "pilot2_timing": {"acceleration_m_s2": 2.0, "turn_lateral_m_s2": 1.95, "start_hover_s": 0, "waypoint_stop_s": 1.31}
+      "pilot2_timing": {"acceleration_m_s2": 2.0, "turn_lateral_m_s2": 1.95, "start_hover_s": 0, "waypoint_stop_s": 1.31, "waypoint_min_point_s": 7.98}
     },
     "camera": {
       "sensor_width_mm": 6.4,

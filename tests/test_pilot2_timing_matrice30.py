@@ -45,8 +45,9 @@ def test_matrice30_profiles_carry_their_pilot2_timing():
     for code in ("matrice30", "matrice30t", "matrice30t-wide", "matrice30t-ir", "matrice30t-wide-ir"):
         aircraft = drone_profile(code)[1]["aircraft"]
         assert aircraft["pilot2_timing"] == {"acceleration_m_s2": 2.0, "turn_lateral_m_s2": 1.95,
-                                             "start_hover_s": 0, "waypoint_stop_s": 1.31}, code
-        assert waypoint_motion(aircraft) == (2.0, 1.31)
+                                             "start_hover_s": 0, "waypoint_stop_s": 1.31,
+                                             "waypoint_min_point_s": 7.98}, code
+        assert waypoint_motion(aircraft) == (2.0, 1.31, 7.98)
     # The other drones keep the shared laws.
     for code in ("matrice4e", "matrice4t", "mavic3e", "matrice3d"):
         aircraft = drone_profile(code)[1]["aircraft"]

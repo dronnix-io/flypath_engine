@@ -54,8 +54,12 @@ def corner_seconds(speed_m_s, deviation_rad, damping_m):
 # keep the laws above.
 
 def own_motion(aircraft):
-    """The aircraft's `pilot2_timing`, or None for the shared laws."""
-    return (aircraft or {}).get("pilot2_timing") or None
+    """The aircraft's `pilot2_timing` when it times area routes (it has an
+    `acceleration_m_s2`), or None for the shared laws. The Matrice 4D and
+    4TD carry Waypoint mission values only, so their area routes keep the
+    shared laws."""
+    motion = (aircraft or {}).get("pilot2_timing") or None
+    return motion if motion and "acceleration_m_s2" in motion else None
 
 
 def turn_damping_m(leg_before_m, leg_after_m):

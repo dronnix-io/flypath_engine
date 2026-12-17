@@ -15,23 +15,28 @@ WAYPOINT_STOP_S = 1.7
 # hover included: a panorama (2 to 5 m legs) and an orbit (9 to 19 m legs)
 # fit within 1 %, and longer legs never reach it.
 WAYPOINT_MIN_POINT_S = 5.85
-DEFAULT_MOTION = (WAYPOINT_ACCELERATION_M_S2, WAYPOINT_STOP_S)
+DEFAULT_MOTION = (WAYPOINT_ACCELERATION_M_S2, WAYPOINT_STOP_S, WAYPOINT_MIN_POINT_S)
 
 
 def waypoint_motion(aircraft):
-    """(acceleration m/s2, stop s) Pilot 2 times this aircraft's waypoint legs
-    with: its profile's `pilot2_timing` when it has one (Matrice 30 and 30T),
-    else the shared rule above."""
+    """(acceleration m/s2, stop s, minimum per photo point s) Pilot 2 times
+    this aircraft's waypoint legs with: its profile's `pilot2_timing` values
+    where it has them (Matrice 30 and 30T, Matrice 4D and 4TD), else the
+    shared rule above. `waypoint_acceleration_m_s2` sets the acceleration for
+    Waypoint missions only; `acceleration_m_s2` also times area routes."""
     timing = (aircraft or {}).get("pilot2_timing") or {}
-    return (float(timing.get("acceleration_m_s2", WAYPOINT_ACCELERATION_M_S2)),
-            float(timing.get("waypoint_stop_s", WAYPOINT_STOP_S)))
+    acceleration = timing.get("waypoint_acceleration_m_s2",
+                              timing.get("acceleration_m_s2", WAYPOINT_ACCELERATION_M_S2))
+    return (float(acceleration), float(timing.get("waypoint_stop_s", WAYPOINT_STOP_S)),
+            float(timing.get("waypoint_min_point_s", WAYPOINT_MIN_POINT_S)))
 
 
 def waypoint_leg_seconds(distance_m, speed_m_s, motion=DEFAULT_MOTION):
     """Seconds one leg of a stop-at-every-waypoint mission takes, stop
     included. A leg too short to reach the set speed is flown speeding up
-    then braking. `motion` is (acceleration, stop), see waypoint_motion."""
-    accel, stop = motion
+    then braking. `motion` is (acceleration, stop[, minimum per point]), see
+    waypoint_motion."""
+    accel, stop = motion[0], motion[1]
     if distance_m >= speed_m_s * speed_m_s / accel:
         moving = distance_m / speed_m_s + speed_m_s / accel
     else:
@@ -42,10 +47,12 @@ def waypoint_leg_seconds(distance_m, speed_m_s, motion=DEFAULT_MOTION):
 def waypoint_point_seconds(distance_m, speed_m_s, interval_s=0.0, hover_s=0.0, motion=DEFAULT_MOTION):
     """Seconds a leg and the stop at its photo point take: never less than
     the camera's shot interval (the next photo waits for the camera), nor
-    than WAYPOINT_MIN_POINT_S less the point's own hover, which the caller
+    than the aircraft's minimum per point (WAYPOINT_MIN_POINT_S unless its
+    `motion` says otherwise) less the point's own hover, which the caller
     counts."""
+    minimum = motion[2] if len(motion) > 2 else WAYPOINT_MIN_POINT_S
     return max(waypoint_leg_seconds(distance_m, speed_m_s, motion), interval_s,
-               WAYPOINT_MIN_POINT_S - hover_s)
+               minimum - hover_s)
 
 
 class WaypointStops:
@@ -54,7 +61,8 @@ class WaypointStops:
     route point indices (an oblique pass start's hover); `hovers` names the
     hovers the planner counts itself. Both shorten that point's minimum. Both
     are keyed by index on the whole route's edges, or on from_index's.
-    `motion` is the aircraft's (acceleration, stop), see waypoint_motion."""
+    `motion` is the aircraft's (acceleration, stop, minimum per point), see
+    waypoint_motion."""
 
     def __init__(self, speed_m_s, interval_s=0.0, pauses=None, hovers=None, motion=DEFAULT_MOTION):
         self.speed = float(speed_m_s)
@@ -105,7 +113,8 @@ def legacy_engine(engine_version):
 
 
 # Engines that time a waypoint leg with the aircraft's own motion
-# (pilot2_timing: Matrice 30 and 30T); earlier ones replay with the shared rule.
+# (pilot2_timing: Matrice 30 and 30T, Matrice 4D and 4TD); earlier ones replay
+# with the shared rule.
 OWN_MOTION_ENGINE_VERSIONS = ("2.5.1",)
 
 
